@@ -1,0 +1,9 @@
+{
+  "event_id": "3b494732-257b-5290-bd93-33a64be78a6f",
+  "type": "job.paid",
+  "job_id": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+  "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+  "order_code": "7K3M9Q",
+  "paid_at": "2026-11-25T10:00:00.000Z",
+  "extra": 1
+}

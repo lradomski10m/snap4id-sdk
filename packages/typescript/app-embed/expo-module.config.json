@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["dev.snap4id.appembed.Snap4IdDocumentStartModule"]
+  }
+}

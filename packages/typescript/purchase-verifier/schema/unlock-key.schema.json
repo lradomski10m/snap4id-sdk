@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/purchase-verifier/1.0/unlock-key.schema.json",
+  "title": "purchase verifier unlock key record",
+  "description": "Purchase verifier unlock key record. private_key_pem must parse as an unencrypted PKCS #8 Ed25519 private key. Secret: never logged.",
+  "type": "object",
+  "properties": {
+    "key_id": {
+      "type": "string",
+      "pattern": "^[\\x21-\\x7e]{1,128}$"
+    },
+    "private_key_pem": {
+      "type": "string",
+      "description": "PKCS #8 PEM of an Ed25519 private key. Secret: never logged."
+    }
+  },
+  "required": [
+    "key_id",
+    "private_key_pem"
+  ],
+  "additionalProperties": false
+}

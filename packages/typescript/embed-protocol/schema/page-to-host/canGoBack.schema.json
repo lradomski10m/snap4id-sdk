@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/page-to-host/canGoBack.schema.json",
+  "title": "page to host: canGoBack",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "canGoBack": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "canGoBack"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "job_id": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+  "status": "paid",
+  "paid": true,
+  "order_code": "7K3M9Q",
+  "artifacts": [
+    {
+      "code": "photo-main",
+      "title": "Photo",
+      "mime_type": "image/jpeg",
+      "filename": "snap4id-7K3M9Q-photo-main.jpg",
+      "expires_at": "2026-12-25T12:00:00Z"
+    }
+  ]
+}

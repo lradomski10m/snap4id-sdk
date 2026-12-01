@@ -1,0 +1,119 @@
+---
+title: Android (WebView + Play Billing)
+description: Natywny host Android dla strony Snap4ID - shim na starcie dokumentu, nasłuch wiadomości, dostarczanie, zakup Play Billing i konsumpcja.
+documents: [embed-protocol]
+sourceHash: 'a32859681797'
+sidebar:
+  label: Android
+  order: 3
+---
+
+import { Code } from '@astrojs/starlight/components';
+import shim from '../../../../../generated/shim.json';
+
+Szkic strony hosta w Kotlinie z AndroidX WebKit (`androidx.webkit`) i Play Billing: każdy element wymagany przez
+[kontrakt hosta](/pl/integrate/native-app/). Kształt wiadomości: [wiadomości mostka](/pl/reference/bridge-protocol/messages/).
+
+## Shim
+
+Skrypt należy dołączyć do aplikacji (generowany z `@snap4id-sdk/embed-protocol`; odświeżyć przy nowej wersji major
+protokołu). Przekazuje wiadomości strony do obiektu `snap4idHost`, który wstrzykuje `addWebMessageListener`.
+
+<Code code={shim.android} lang="js" title="snap4id-shim.js" />
+
+## WebView i mostek
+
+```kotlin
+private val snap4id = setOf("https://snap4.id")
+
+fun setUp(webView: WebView, shim: String) {
+  webView.settings.javaScriptEnabled = true
+  webView.settings.domStorageEnabled = true
+  webView.settings.mediaPlaybackRequiresUserGesture = false
+
+  // Page → host, from the Snap4ID main frame only.
+  WebViewCompat.addWebMessageListener(webView, "snap4idHost", snap4id) { _, message, origin, isMainFrame, _ ->
+    if (isMainFrame && origin.toString() == "https://snap4.id") message.data?.let(::handle)
+  }
+  // The shim before the page's first script (else the page waits up to 1.5 s for a late one).
+  if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+    WebViewCompat.addDocumentStartJavaScript(webView, shim, snap4id)
+  }
+
+  webView.webViewClient = object : WebViewClientCompat() {
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+      request.isForMainFrame && !(request.url.scheme == "https" && request.url.host == "snap4.id")
+  }
+  webView.webChromeClient = object : WebChromeClient() {
+    override fun onPermissionRequest(request: PermissionRequest) { // CAMERA granted to the app first
+      if (request.origin.host == "snap4.id") request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+      else request.deny()
+    }
+    override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>,
+                                   params: FileChooserParams): Boolean = launchPicker(callback, params)
+  }
+  webView.loadUrl("https://snap4.id/embed/your-partner-id")
+}
+
+// Host → page: hand the JSON string to the shim's deliver function (main thread).
+fun send(webView: WebView, json: String) {
+  webView.evaluateJavascript("window.__snap4idHostDeliver && window.__snap4idHostDeliver(${JSONObject.quote(json)});", null)
+}
+```
+
+Przy systemowym geście wstecz należy wysłać `back`, dopóki strona zgłasza `canGoBack: true`; w przeciwnym razie
+zamknąć ekran.
+
+## Odpowiedź na `hello`
+
+Odpowiedź od razu, z `replyTo` = `id` wiadomości `hello` strony i `platform: "android"`. Następnie `price.result`
+(również `replyTo` = `id` wiadomości `hello` strony) z ceną produktu wskazanego przez stronę dla Google Play
+(`payload.productIds.android`), z Play (`queryProductDetailsAsync`, `oneTimePurchaseOfferDetails`: `formattedPrice` →
+`display_price`; `amount_minor` = `priceAmountMicros / 10_000` dla walut z dwoma miejscami po przecinku;
+`priceCurrencyCode`); brak produktu ⇒ `"products": {}`.
+
+## Zakup po `purchase.request`
+
+```kotlin
+fun buy(activity: Activity, details: ProductDetails, paymentRef: String) {
+  val params = BillingFlowParams.newBuilder()
+    .setProductDetailsParamsList(listOf(
+      BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build()))
+    .setObfuscatedProfileId(paymentRef) // = storeBinding.obfuscatedProfileId
+    .build()
+  billingClient.launchBillingFlow(activity, params)
+}
+
+// PurchasesUpdatedListener: do NOT consume yet. Record the purchase for recovery first.
+fun resultFor(purchase: Purchase): JSONObject = when (purchase.purchaseState) {
+  Purchase.PurchaseState.PURCHASED -> JSONObject()
+    .put("status", "succeeded")
+    .put("receipt", JSONObject().put("kind", "play")
+      .put("originalJson", purchase.originalJson).put("signature", purchase.signature))
+  Purchase.PurchaseState.PENDING -> JSONObject().put("status", "pending")
+  else -> JSONObject().put("status", "failed").put("reason", "unspecified")
+}
+```
+
+Należy odpowiedzieć `purchase.result` z `jobId`, `paymentRef`, tym wynikiem i ceną ze sklepu `price`
+(`{ amount_minor, currency }`: potwierdzenia Play nie zawierają ceny), `replyTo` = `id` żądania. `USER_CANCELED`
+odpowiada `cancelled`. Gdy potwierdzenia sprawdza **Państwa backend**, najpierw trzeba wysłać `originalJson` +
+`signature` do backendu, a `succeeded` bez `receipt` odpowiedzieć dopiero po odblokowaniu zlecenia.
+
+## Konsumpcja po odblokowaniu
+
+```kotlin
+suspend fun finishPurchase(purchase: Purchase) {
+  billingClient.consumePurchase(ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build())
+}
+```
+
+Zakup należy skonsumować po przyjściu `job.completed` dla zlecenia (gdy potwierdzenie sprawdziła strona) lub po potwierdzeniu
+odblokowania przez backend, a także dla `duplicate_purchase` (następnie zwrócić). Przy każdym uruchomieniu aplikacji
+`queryPurchasesAsync` (`INAPP`) zwraca to, co nie zostało jeszcze skonsumowane: należy to odblokować (oczekujący zakup
+zatwierdzony później staje się niezamówionym `purchase.result`, gdy strona jest otwarta) i ponownie otworzyć
+`/embed/{partnerId}/job/{jobId}` dla opłaconych, niedostarczonych zleceń.
+
+:::tip[Następny krok]
+[Konfiguracja płatności](/pl/set-up-payments/snap4id-checks/), a następnie [test w testach wewnętrznych Play](/pl/test/google-play/).
+:::

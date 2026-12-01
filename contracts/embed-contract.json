@@ -1,0 +1,621 @@
+{
+  "version": 2,
+  "description": "Canonical host-embedding contract fixture: public embed config, Partner API unlock, purchase verifier API, EmbedConfigSchema as JSON Schema (apps = verifier-config alignment) and the pinned theme-token checksums. Consumers keep verbatim copies.",
+  "spec": "Snap4ID host-embedding contract v1",
+  "generated_by": "generated from the server schemas by its contract exporter (checked by the server test suite)",
+  "regenerate": "run the contract exporter in the server repository",
+  "public_embed_config": {
+    "method": "GET",
+    "path": "/api/v1/embed/partners/{partner_id}",
+    "auth": "App Check (x-firebase-appcheck)",
+    "cache_control": "private, max-age=300",
+    "schema": "PublicEmbedConfigSchema (src/domain/embed/models.ts)",
+    "not_found": {
+      "http_status": 404,
+      "body": {
+        "error": {
+          "code": "embed_partner_not_found"
+        }
+      },
+      "when": "unknown partner or embedding not enabled"
+    },
+    "samples": [
+      {
+        "name": "verifier-mode-both-platforms",
+        "description": "Verifier mode: verifier_url present; one offered product per platform.",
+        "body": {
+          "partner_id": "demo-partner",
+          "display_name": "Demo Partner",
+          "document": "pl-pkk",
+          "locale": "pl",
+          "done_screen": "photo",
+          "trust_mode": "verifier",
+          "verifier_url": "https://snap4id.example/verifier",
+          "theme": {
+            "color.accent.primary": "#22c55e",
+            "color.text.onAccent": "#052e16"
+          },
+          "products": {
+            "ios": "com.example.app.idphoto",
+            "android": "com.example.app.idphoto.play"
+          }
+        }
+      },
+      {
+        "name": "backend-mode-ios-only-no-theme",
+        "description": "Backend mode: no verifier_url; iOS app only; invalid/absent theme served as {}.",
+        "body": {
+          "partner_id": "demo-partner",
+          "display_name": "Demo Partner",
+          "document": "pl-pkk",
+          "locale": "pl",
+          "done_screen": "all",
+          "trust_mode": "backend",
+          "theme": {},
+          "products": {
+            "ios": "com.example.app.idphoto"
+          }
+        }
+      }
+    ]
+  },
+  "partner_unlock": {
+    "method": "POST",
+    "path": "/api/v1/partner/jobs/{job_id}/unlock",
+    "auth": "Partner API request signature (partner-api-signing-vectors.json)",
+    "request_schema": "UnlockRequestSchema (src/domain/embed/models.ts)",
+    "response_schema": "UnlockResponseSchema (src/domain/embed/models.ts)",
+    "platforms": ["ios", "android", "test"],
+    "environments": ["production", "sandbox", "xcode", "test"],
+    "price_sources": ["store", "host"],
+    "price_rule": "price optional; price_source required iff price is present",
+    "request_samples": [
+      {
+        "name": "ios-store-price",
+        "description": "iOS, price from the signed StoreKit JWS (price_source store, authoritative).",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "original_transaction_id": "2000000812345678",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          },
+          "price_source": "store"
+        }
+      },
+      {
+        "name": "android-host-price-with-receipt",
+        "description": "Android, host-reported price (price_source host) + audit-only receipt.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "android",
+          "product_id": "com.example.app.idphoto.play",
+          "transaction_id": "GPA.3312-4521-8870-12345",
+          "environment": "sandbox",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          },
+          "price_source": "host",
+          "receipt": {
+            "opaque": "store receipt; format owned by the verifier"
+          }
+        }
+      },
+      {
+        "name": "ios-without-price",
+        "description": "price is optional: neither price nor price_source.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production"
+        }
+      },
+      {
+        "name": "test-platform-without-price",
+        "description": "Local/test deployments: platform test, environment test, no price.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "test",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "test-0001",
+          "environment": "test"
+        }
+      }
+    ],
+    "invalid_request_samples": [
+      {
+        "name": "price-without-price-source",
+        "description": "price_source is required with price.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          }
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "price-source-without-price",
+        "description": "price_source is only allowed together with price.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "price_source": "host"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "lower-case-currency",
+        "description": "currency is ISO 4217 upper case.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "pln"
+          },
+          "price_source": "store"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "fractional-amount",
+        "description": "amount_minor is an integer in minor units.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "price": {
+            "amount_minor": 19.99,
+            "currency": "PLN"
+          },
+          "price_source": "store"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "unknown-key",
+        "description": "The request body is strict: unknown keys are rejected.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "ios",
+          "product_id": "com.example.app.idphoto",
+          "transaction_id": "2000000812345678",
+          "environment": "production",
+          "trust_mode": "verifier"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      }
+    ],
+    "response_samples": [
+      {
+        "name": "paid",
+        "description": "Success, and the idempotent repeat of the same (job, transaction_id).",
+        "body": {
+          "job_id": "eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+          "status": "paid",
+          "order_code": "7KQ2MX"
+        }
+      }
+    ]
+  },
+  "verifier_api": {
+    "method": "POST",
+    "path": "{verifier_url}/v1/receipts",
+    "hosted_verifier_url": "https://{env host}/verifier",
+    "auth": "hosted: App Check token in x-firebase-appcheck; self-hosted: the partner's own auth",
+    "price_source_rule": "the verifier sets price_source on its unlock: store for a price from the signed JWS (iOS), host when it forwards the request price ",
+    "request_samples": [
+      {
+        "name": "with-host-price",
+        "description": "Host-reported price (Money), forwarded on the unlock as price_source host.",
+        "body": {
+          "partner_id": "demo-partner",
+          "job_id": "eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "receipt": {
+            "opaque": "store receipt; format owned by the verifier"
+          },
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          }
+        }
+      },
+      {
+        "name": "without-price",
+        "description": "price is optional.",
+        "body": {
+          "partner_id": "demo-partner",
+          "job_id": "eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "receipt": {
+            "opaque": "store receipt; format owned by the verifier"
+          }
+        }
+      }
+    ],
+    "success": {
+      "http_status": 200,
+      "body": {
+        "status": "paid"
+      }
+    },
+    "error_body": {
+      "error": {
+        "code": "<code>"
+      }
+    },
+    "errors": [
+      {
+        "code": "invalid_receipt",
+        "http_status": 400,
+        "retryable": false
+      },
+      {
+        "code": "binding_mismatch",
+        "http_status": 400,
+        "retryable": false
+      },
+      {
+        "code": "unknown_product",
+        "http_status": 400,
+        "retryable": false
+      },
+      {
+        "code": "environment_not_allowed",
+        "http_status": 400,
+        "retryable": false
+      },
+      {
+        "code": "transaction_already_used",
+        "http_status": 409,
+        "retryable": false
+      },
+      {
+        "code": "already_paid",
+        "http_status": 409,
+        "retryable": false
+      },
+      {
+        "code": "app_check_failed",
+        "http_status": 401,
+        "retryable": false
+      },
+      {
+        "code": "unlock_failed",
+        "http_status": 502,
+        "retryable": true
+      }
+    ]
+  },
+  "embed_config": {
+    "firestore_path": "partners/{partner_id}.embed (control plane)",
+    "schema": "createStrictEmbedConfigSchema({ allowLocalHttp: false }) (src/domain/embed/models.ts), the CLI write schema; the read schema EmbedConfigSchema accepts the same shape with unknown keys stripped",
+    "json_schema_options": {
+      "target": "jsonSchema2019-09",
+      "$refStrategy": "none",
+      "applyRegexFlags": true,
+      "removeAdditionalStrategy": "strict"
+    },
+    "json_schema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Embedding on/off (off: config 404, keys stay usable)"
+        },
+        "document": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Metadata document code the embed sells (e.g. pl-pkk)"
+        },
+        "locale": {
+          "type": "string",
+          "description": "Lowercase supported locale (e.g. pl)"
+        },
+        "done_screen": {
+          "type": "string",
+          "enum": ["all", "photo", "none"],
+          "default": "photo",
+          "description": "Partner default after paid: 'all' | 'photo' | 'none' (default photo, A18)"
+        },
+        "theme": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Theme token overrides (validated by domain/embed/theme, R2)"
+        },
+        "trust_mode": {
+          "type": "string",
+          "enum": ["verifier", "backend"],
+          "description": "Who validates the receipt: 'verifier' | 'backend'"
+        },
+        "verifier_url": {
+          "type": "string",
+          "description": "Verifier base URL (verifier mode)"
+        },
+        "apps": {
+          "type": "object",
+          "properties": {
+            "ios": {
+              "type": "object",
+              "properties": {
+                "bundle_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$",
+                  "description": "iOS bundle id"
+                },
+                "product_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$"
+                  },
+                  "minItems": 1,
+                  "description": "Store product ids; [0] is offered, every id is accepted at unlock"
+                }
+              },
+              "required": ["bundle_id", "product_ids"],
+              "additionalProperties": false
+            },
+            "android": {
+              "type": "object",
+              "properties": {
+                "package_name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$",
+                  "description": "Android package name"
+                },
+                "product_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$"
+                  },
+                  "minItems": 1,
+                  "description": "Store product ids; [0] is offered, every id is accepted at unlock"
+                },
+                "play_public_key": {
+                  "type": "string",
+                  "description": "Play licensing public key, base64 DER (RSA)"
+                }
+              },
+              "required": ["package_name", "product_ids", "play_public_key"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "default": {},
+          "description": "Store apps of the partner"
+        },
+        "unlock_keys": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$",
+                "description": "Key id, unique within the partner (x-key-id)"
+              },
+              "alg": {
+                "type": "string",
+                "const": "ed25519",
+                "description": "Signature algorithm (only ed25519)"
+              },
+              "public_key_pem": {
+                "type": "string",
+                "description": "Ed25519 public key, SPKI PEM"
+              },
+              "label": {
+                "type": "string",
+                "enum": ["partner", "snap4id-verifier"],
+                "description": "'partner' (partner backend) | 'snap4id-verifier'"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["active", "revoked"],
+                "description": "'active' | 'revoked'"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Registration time (ISO 8601)"
+              },
+              "revoked_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Revocation time (ISO 8601)"
+              }
+            },
+            "required": ["key_id", "alg", "public_key_pem", "label", "status", "created_at"],
+            "additionalProperties": false,
+            "description": "Partner API request-signing key (public half only)"
+          },
+          "default": [],
+          "description": "Partner API signing keys (public halves)"
+        },
+        "webhook": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "job.paid delivery URL"
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Deliver job.paid events"
+            }
+          },
+          "required": ["url", "enabled"],
+          "additionalProperties": false,
+          "description": "Optional job.paid webhook"
+        },
+        "allow_sandbox_in_prod": {
+          "type": "boolean",
+          "description": "Accept sandbox unlocks in prod until allow_sandbox_in_prod_until"
+        },
+        "allow_sandbox_in_prod_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Expiry of allow_sandbox_in_prod (ISO 8601); past ⇒ treated as off"
+        },
+        "partner_link_ref": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{2,39}$",
+          "description": "The partner_links ref embed jobs are attributed from"
+        },
+        "photo_sheet_qr_url": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Print-sheet QR target (encoded verbatim) or 'none' = no QR; absent = environment default. Operator-set (CLI); not part of the public config"
+        },
+        "photo_sheet_promo_text": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż.,:;!?&%+/()'\"#@-]+(?: [A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż.,:;!?&%+/()'\"#@-]+)*$",
+          "description": "Print-sheet promo panel text (replaces the panel; printed upper-cased); absent = environment default copy. Operator-set (CLI); not part of the public config"
+        }
+      },
+      "required": ["enabled", "document", "locale", "trust_mode"],
+      "additionalProperties": false,
+      "description": "Partner embed onboarding record (partners/{id}.embed, control plane)",
+      "$schema": "https://json-schema.org/draft/2019-09/schema#"
+    },
+    "refinements_not_in_json_schema": [
+      "verifier_url required when trust_mode is verifier",
+      "unlock_keys[].key_id unique",
+      "product ids unique across apps.ios and apps.android",
+      "allow_sandbox_in_prod_until required (and in the future at write) when allow_sandbox_in_prod is true",
+      "enabled: at least one app and an active key with label partner (backend) / snap4id-verifier (verifier)",
+      "public_key_pem is an Ed25519 SPKI PEM; play_public_key is a base64 DER RSA public key",
+      "document is a metadata document; locale is a supported lowercase locale",
+      "verifier_url and webhook.url are https (http on 127.0.0.1/localhost only when APP_ENV=local)"
+    ],
+    "verifier_config_alignment": {
+      "decision": "The verifier per-partner config (PURCHASE_VERIFIER_CONFIG_<ID>) carries apps.{ios,android} with exactly this shape",
+      "path": "apps",
+      "json_schema_pointer": "/embed_config/json_schema/properties/apps",
+      "fields": {
+        "ios": ["bundle_id", "product_ids"],
+        "android": ["package_name", "product_ids", "play_public_key"]
+      }
+    },
+    "samples": [
+      {
+        "name": "verifier-mode",
+        "description": "Enabled, verifier mode, both apps, an active snap4id-verifier key, webhook on.",
+        "body": {
+          "enabled": true,
+          "document": "pl-pkk",
+          "locale": "pl",
+          "done_screen": "photo",
+          "theme": {
+            "color.accent.primary": "#22c55e",
+            "color.text.onAccent": "#052e16"
+          },
+          "trust_mode": "verifier",
+          "verifier_url": "https://snap4id.example/verifier",
+          "apps": {
+            "ios": {
+              "bundle_id": "com.example.app",
+              "product_ids": ["com.example.app.idphoto"]
+            },
+            "android": {
+              "package_name": "com.example.app",
+              "product_ids": ["com.example.app.idphoto.play"],
+              "play_public_key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyN3var5KYkiEIlhVhIOssicjzUxOxIFLcEgV5k1NDaYs+HXNKIROc9bZgZXeHIsFXyD9DFYZcof/0wb/4XXK6gnUW/7QNP2khW2mcAkKSE6ItTJOYOzPs7mma8XenV8rscPDerSlVdLVYfCcZxJ2Stldr6OVrXtVnl1BmdjfRDDZoqj5Em0DXECUKTAGVCVKOalV0chJZ7aRdydSKCxX+s1hD6A21S1zy8JWI7NBugaJAdXPE3KDYkDFpW5CO0ZMOl6tuF2BAZs6aWbEFoLZVUrwGpjesZrp0aT9rv0cAZUknFw8JwiYkfRuUTW0jLyxbpt0V4zSWUkpEMUV5JN1gwIDAQAB"
+            }
+          },
+          "unlock_keys": [
+            {
+              "key_id": "snap4id-verifier-2026-11",
+              "alg": "ed25519",
+              "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+              "label": "snap4id-verifier",
+              "status": "active",
+              "created_at": "2026-11-24T00:00:00.000Z"
+            }
+          ],
+          "webhook": {
+            "url": "https://partner.example/webhooks/snap4id",
+            "enabled": true
+          },
+          "partner_link_ref": "demo-partner"
+        }
+      },
+      {
+        "name": "backend-mode-ios-only",
+        "description": "Enabled, backend mode, iOS only, an active partner key; defaults omitted.",
+        "body": {
+          "enabled": true,
+          "document": "pl-pkk",
+          "locale": "pl",
+          "trust_mode": "backend",
+          "apps": {
+            "ios": {
+              "bundle_id": "com.example.app",
+              "product_ids": ["com.example.app.idphoto"]
+            }
+          },
+          "unlock_keys": [
+            {
+              "key_id": "kp-2026-11-a",
+              "alg": "ed25519",
+              "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+              "label": "partner",
+              "status": "active",
+              "created_at": "2026-11-24T00:00:00.000Z"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "theme_tokens": {
+    "pinned_from": "the Snap4ID shared component theme tokens",
+    "directory": "services/job-processor/src/domain/embed/theme-tokens/",
+    "files": [
+      {
+        "name": "embed-theme-tokens.json",
+        "sha256": "c3af15c6de8f1b41c17454c6e69ca6b2b3bd60bca0f74eea8c2e621fbcc0fe83"
+      },
+      {
+        "name": "embed-theme-tokens.schema.json",
+        "sha256": "4689d09c8469ffebad22e864d472f89892716881bb8e1a75ff7ddafa7b876cda"
+      },
+      {
+        "name": "embed-theme-tokens.fixtures.json",
+        "sha256": "5c445e51afee49c6323505eda8f343d2f208a95341d266701d487a069599a454"
+      }
+    ]
+  }
+}

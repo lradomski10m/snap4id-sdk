@@ -1,0 +1,72 @@
+{
+  "name": "@snap4id-sdk/embed-protocol",
+  "version": "1.0.0",
+  "description": "The Snap4ID host bridge contract: messages, receipts, transport shim and the test unlock signature",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/types/node.d.ts",
+        "default": "./dist/esm/node.js"
+      },
+      "require": {
+        "types": "./dist/cjs/node.d.ts",
+        "default": "./dist/cjs/node.js"
+      }
+    },
+    "./page": {
+      "import": {
+        "types": "./dist/types/page-client.d.ts",
+        "default": "./dist/esm/page-client.js"
+      },
+      "require": {
+        "types": "./dist/cjs/page-client.d.ts",
+        "default": "./dist/cjs/page-client.js"
+      }
+    },
+    "./package.json": "./package.json",
+    "./schema/*": "./schema/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "schema": "tsx scripts/export-schema.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "schema",
+    "CHANGELOG.md"
+  ],
+  "module": "./dist/esm/index.js",
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

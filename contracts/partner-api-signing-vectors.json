@@ -1,0 +1,851 @@
+{
+  "version": 1,
+  "description": "Canonical Partner API request-signing vectors (v1). Owned by the Snap4ID server. Every signer implementation keeps a VERBATIM copy and replays every vector; checksums of the copies are compared against this file. Any change is a contract change: bump `version`.",
+  "algorithm": {
+    "signature": "Ed25519 (RFC 8032, pure, no pre-hash, no context) over the UTF-8 bytes of `canonical`",
+    "signature_encoding": "standard base64 (RFC 4648 §4) with `=` padding, exactly 88 characters / 64 bytes; base64url, unpadded, whitespace or non-zero padding bits are invalid",
+    "canonical_lines": [
+      "partner_id",
+      "key_id",
+      "METHOD",
+      "path",
+      "timestamp",
+      "request_id",
+      "body_sha256"
+    ],
+    "canonical_separator": "\n",
+    "canonical_trailing_newline": false,
+    "rules": {
+      "partner_id": "x-partner-id header value, verbatim",
+      "key_id": "x-key-id header value, verbatim (id of one of the partner's registered keys)",
+      "method": "HTTP method, upper-cased (the only normalisation)",
+      "path": "request target exactly as sent/received, cut at the first `?` (query never signed); percent-encoding is not decoded and hex case is kept; no trailing-slash or dot-segment handling",
+      "timestamp": "x-timestamp header string verbatim (Unix epoch milliseconds, decimal)",
+      "request_id": "x-request-id header string verbatim (UUID v4; no case folding)",
+      "body_sha256": "lower-case hex SHA-256 of the raw body bytes as sent/received; empty body ⇒ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; never re-serialise JSON"
+    },
+    "headers": ["x-partner-id", "x-key-id", "x-timestamp", "x-request-id", "x-signature"],
+    "not_covered_here": "Header presence/format (x-request-id UUID v4, x-timestamp integer), ±5 min timestamp window, 10 min request-id replay, key status/ownership: checked by the server before (headers, key) or after (nonce) signature verification. Every request vector uses a fixed timestamp, so replay it with signature verification only."
+  },
+  "keys": {
+    "rfc8032_test1": {
+      "role": "signer key of every positive vector and the verification key of every negative vector",
+      "source": "RFC 8032 §7.1 TEST 1 (public test vector — no secret)",
+      "private_key_seed_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "private_key_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIJ1hsZ3v/VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9g\n-----END PRIVATE KEY-----\n",
+      "public_key_spki_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n-----END PUBLIC KEY-----\n",
+      "key_check": {
+        "description": "RFC 8032 TEST 1: signature of the empty message, to confirm the key loads correctly",
+        "message_hex": "",
+        "signature_hex": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+      }
+    },
+    "rfc8032_test2": {
+      "role": "the \"other\" key of negative vector `wrong-key` only",
+      "source": "RFC 8032 §7.1 TEST 2 (public test vector — no secret)",
+      "private_key_seed_hex": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+      "public_key_hex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "private_key_pkcs8_pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIEzNCJso/5banbbDRuwRTg9bijGfNaumJNqM9u1PuKb7\n-----END PRIVATE KEY-----\n",
+      "public_key_spki_pem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAPUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=\n-----END PUBLIC KEY-----\n"
+    }
+  },
+  "replay": {
+    "positive": "For each `positive` vector: build canonical from `request` (body bytes = base64-decode(`body_base64`), equal to UTF-8 of `body_utf8`) and assert it equals `expected.canonical` (and `expected.path`, `expected.body_sha256`); sign with rfc8032_test1 and assert the signature equals `expected.signature` (Ed25519 is deterministic); assert `expected.headers` are the five headers a signer sends; verify the signature with the public key ⇒ valid.",
+    "negative": "For each `negative` vector: the server receives `request` with x-signature = `signature`; verifying with keys[`public_key`] MUST be invalid. `signed_canonical` + `signed_by`, when present, are what a buggy signer signed and with which key (a genuine signature: it verifies over `signed_canonical` with keys[`signed_by`])."
+  },
+  "positive": [
+    {
+      "id": "post-unlock-json-body",
+      "description": "POST unlock with a compact JSON body; the body hash is over the exact bytes sent.",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_sha256": "cb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+        "canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpQT1NUCi9hcGkvdjEvcGFydG5lci9qb2JzL2V1LTZiMWYwYzJlLTdkNGEtNGU4Yi05YzNmLTFhMmIzYzRkNWU2Zi91bmxvY2sKMTc2NDAwMDAwMDAwMAozZjJjOWE0ZS04YjFkLTRjNmUtOWY3YS0yZDViOGUxYzBhOTMKY2I4ZGE1YzAwMWIzOWJjMzU0OWQ5MDJjOWNhODliMzFhMTQ1NWNmYTA2MmE0N2Y5NTNmNWMzODg4ZDk1N2JjOQ==",
+        "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "get-job-no-body",
+      "description": "GET job without a body: the hash line is SHA-256 of the empty string.",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical": "demo-partner\nkp-2026-11-a\nGET\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpHRVQKL2FwaS92MS9wYXJ0bmVyL2pvYnMvZXUtNmIxZjBjMmUtN2Q0YS00ZThiLTljM2YtMWEyYjNjNGQ1ZTZmCjE3NjQwMDAwMDAwMDAKM2YyYzlhNGUtOGIxZC00YzZlLTlmN2EtMmQ1YjhlMWMwYTkzCmUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTU=",
+        "signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "encoded-path",
+      "description": "Percent-encoded path signed verbatim: %3A, %2F, %20 and %C5%82 are NOT decoded and hex case is kept (no normalisation).",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/job%3Aa%2Fb%20c%C5%82",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/job%3Aa%2Fb%20c%C5%82",
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical": "demo-partner\nkp-2026-11-a\nGET\n/api/v1/partner/jobs/job%3Aa%2Fb%20c%C5%82\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpHRVQKL2FwaS92MS9wYXJ0bmVyL2pvYnMvam9iJTNBYSUyRmIlMjBjJUM1JTgyCjE3NjQwMDAwMDAwMDAKM2YyYzlhNGUtOGIxZC00YzZlLTlmN2EtMmQ1YjhlMWMwYTkzCmUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTU=",
+        "signature": "Q8wtbtUiGlE7mJGaejl0s9Ge+RxKKXLaR2S1klu9bIoIxtn9dxtgXwLNHYrSigFNrKO3UPbTegY0ZOLFd9eKDQ==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "Q8wtbtUiGlE7mJGaejl0s9Ge+RxKKXLaR2S1klu9bIoIxtn9dxtgXwLNHYrSigFNrKO3UPbTegY0ZOLFd9eKDQ=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "query-not-signed",
+      "description": "The query string is not part of the signed path: everything from the first `?` on is dropped.",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f?lang=pl&next=%2Fx?y",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+        "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical": "demo-partner\nkp-2026-11-a\nGET\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpHRVQKL2FwaS92MS9wYXJ0bmVyL2pvYnMvZXUtNmIxZjBjMmUtN2Q0YS00ZThiLTljM2YtMWEyYjNjNGQ1ZTZmCjE3NjQwMDAwMDAwMDAKM2YyYzlhNGUtOGIxZC00YzZlLTlmN2EtMmQ1YjhlMWMwYTkzCmUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTU=",
+        "signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "method-upper-cased",
+      "description": "The method is upper-cased in the canonical request (a signer passing `post` signs `POST`).",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "post",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_sha256": "cb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+        "canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpQT1NUCi9hcGkvdjEvcGFydG5lci9qb2JzL2V1LTZiMWYwYzJlLTdkNGEtNGU4Yi05YzNmLTFhMmIzYzRkNWU2Zi91bmxvY2sKMTc2NDAwMDAwMDAwMAozZjJjOWE0ZS04YjFkLTRjNmUtOWY3YS0yZDViOGUxYzBhOTMKY2I4ZGE1YzAwMWIzOWJjMzU0OWQ5MDJjOWNhODliMzFhMTQ1NWNmYTA2MmE0N2Y5NTNmNWMzODg4ZDk1N2JjOQ==",
+        "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "utf8-pretty-body",
+      "description": "Non-ASCII, pretty-printed body with newlines and a trailing newline: hashed as raw UTF-8 bytes, never re-serialised.",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\n  \"payment_ref\": \"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\n  \"platform\": \"android\",\n  \"product_id\": \"zdjęcie_paszport\",\n  \"transaction_id\": \"GPA.3345-1234-5678-90123\",\n  \"environment\": \"sandbox\",\n  \"receipt\": { \"note\": \"Zażółć gęślą jaźń — ✓\" }\n}\n",
+        "body_base64": "ewogICJwYXltZW50X3JlZiI6ICIwZDllOGY3YS02YjVjLTRkM2UtOGYyYS0xYjBjOWQ4ZTdmNmEiLAogICJwbGF0Zm9ybSI6ICJhbmRyb2lkIiwKICAicHJvZHVjdF9pZCI6ICJ6ZGrEmWNpZV9wYXN6cG9ydCIsCiAgInRyYW5zYWN0aW9uX2lkIjogIkdQQS4zMzQ1LTEyMzQtNTY3OC05MDEyMyIsCiAgImVudmlyb25tZW50IjogInNhbmRib3giLAogICJyZWNlaXB0IjogeyAibm90ZSI6ICJaYcW8w7PFgsSHIGfEmcWbbMSFIGphxbrFhCDigJQg4pyTIiB9Cn0K"
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_sha256": "73d092cd7196ded922ea9b653b129d6c8858413f92aaf611c74615b2002eb794",
+        "canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\n73d092cd7196ded922ea9b653b129d6c8858413f92aaf611c74615b2002eb794",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpQT1NUCi9hcGkvdjEvcGFydG5lci9qb2JzL2V1LTZiMWYwYzJlLTdkNGEtNGU4Yi05YzNmLTFhMmIzYzRkNWU2Zi91bmxvY2sKMTc2NDAwMDAwMDAwMAozZjJjOWE0ZS04YjFkLTRjNmUtOWY3YS0yZDViOGUxYzBhOTMKNzNkMDkyY2Q3MTk2ZGVkOTIyZWE5YjY1M2IxMjlkNmM4ODU4NDEzZjkyYWFmNjExYzc0NjE1YjIwMDJlYjc5NA==",
+        "signature": "yA+O6w+yXeKNwGyIxs+2nGeh6X3gYS2hj2ukgAK3rHURfbJ20EsRCftYEl6sNFNmhN5UwV1P/jehh/UYRXGVAg==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+          "x-signature": "yA+O6w+yXeKNwGyIxs+2nGeh6X3gYS2hj2ukgAK3rHURfbJ20EsRCftYEl6sNFNmhN5UwV1P/jehh/UYRXGVAg=="
+        },
+        "valid": true
+      }
+    }
+  ],
+  "negative": [
+    {
+      "id": "tampered-partner-id",
+      "description": "x-partner-id changed after signing.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "other-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-key-id",
+      "description": "x-key-id changed after signing (key id is signed).",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-b",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-method",
+      "description": "Method changed (POST → PUT) after signing.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "PUT",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-path",
+      "description": "Different job id in the path.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-00000000-0000-4000-8000-000000000000/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-timestamp",
+      "description": "x-timestamp changed by 1 ms.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000001",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-request-id",
+      "description": "x-request-id replaced (request id is signed).",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "tampered-body",
+      "description": "One body byte changed (1999 → 1990).",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1990,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTkwLCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "body-reserialised",
+      "description": "Same JSON value, different bytes (pretty-printed): the body is never re-serialised.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\n  \"payment_ref\": \"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\n  \"platform\": \"ios\",\n  \"product_id\": \"com.example.app.idphoto\",\n  \"transaction_id\": \"2000000812345678\",\n  \"environment\": \"production\",\n  \"price\": {\n    \"amount_minor\": 1999,\n    \"currency\": \"PLN\"\n  },\n  \"price_source\": \"store\"\n}",
+        "body_base64": "ewogICJwYXltZW50X3JlZiI6ICIwZDllOGY3YS02YjVjLTRkM2UtOGYyYS0xYjBjOWQ4ZTdmNmEiLAogICJwbGF0Zm9ybSI6ICJpb3MiLAogICJwcm9kdWN0X2lkIjogImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwKICAidHJhbnNhY3Rpb25faWQiOiAiMjAwMDAwMDgxMjM0NTY3OCIsCiAgImVudmlyb25tZW50IjogInByb2R1Y3Rpb24iLAogICJwcmljZSI6IHsKICAgICJhbW91bnRfbWlub3IiOiAxOTk5LAogICAgImN1cnJlbmN5IjogIlBMTiIKICB9LAogICJwcmljZV9zb3VyY2UiOiAic3RvcmUiCn0="
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "body-added-to-get",
+      "description": "A body sent on a request signed with an empty body.",
+      "derived_from": "get-job-no-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+        "body_utf8": "{}",
+        "body_base64": "e30="
+      },
+      "signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "path-trailing-slash",
+      "description": "Trailing slash added to the path.",
+      "derived_from": "get-job-no-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "signature": "UhyHGqdD22FnfBKz7Cm7Uoe/II/E56/NDp+unu+rNxA7gL/JdTXviJlIEXmIcR/4cBgIaodvqSY2o7D8MMxtBw==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "path-decoded",
+      "description": "Percent-encoding decoded by an intermediary (%2F → /, %20 → space …): no normalisation.",
+      "derived_from": "encoded-path",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/job:a/b cł",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "signature": "Q8wtbtUiGlE7mJGaejl0s9Ge+RxKKXLaR2S1klu9bIoIxtn9dxtgXwLNHYrSigFNrKO3UPbTegY0ZOLFd9eKDQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "path-hex-recased",
+      "description": "Percent-encoding hex re-cased (%2F → %2f): no normalisation.",
+      "derived_from": "encoded-path",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/job%3aa%2fb%20c%c5%82",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "signature": "Q8wtbtUiGlE7mJGaejl0s9Ge+RxKKXLaR2S1klu9bIoIxtn9dxtgXwLNHYrSigFNrKO3UPbTegY0ZOLFd9eKDQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "timestamp-reformatted",
+      "description": "Same instant, different header string (leading zero): signed verbatim.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "01764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "request-id-recased",
+      "description": "Request id upper-cased: signed verbatim, no case folding.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3F2C9A4E-8B1D-4C6E-9F7A-2D5B8E1C0A93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signed-with-query",
+      "description": "Signer included the query string in the path.",
+      "derived_from": "query-not-signed",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f?lang=pl&next=%2Fx?y",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "signature": "jHhHy5gqVgoLj30fk2F61AjK6UpmsKYPPFEiyQg8e0lSJ3UVBX1nBlj12uuEC0u8dyhZAoqkKVLBww0WjhnnCQ==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\nGET\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f?lang=pl&next=%2Fx?y\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "canonical-trailing-newline",
+      "description": "Signer appended a trailing newline to the canonical string.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "KJIhjxPfHAh2MZeTnav/xF9eT5QAOETtUR1HlVnZPbkfXSIpkpla6tbDWrB8O/vjs2zG7Wxp2SQDGPig8ZqeBA==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9\n",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "body-hash-upper-hex",
+      "description": "Signer used upper-case hex for the body hash.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "eOCDSdQ6mqeJmJCN9f3dKbSCFkbDrU/k/qUZ47B1lqXxLDXj1HlPKVubv6HDkVUS4s5+Oah/HZYc3jnTERF8AQ==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\nCB8DA5C001B39BC3549D902C9CA89B31A1455CFA062A47F953F5C3888D957BC9",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "body-hash-line-omitted",
+      "description": "Signer omitted the body-hash line for a body-less request.",
+      "derived_from": "get-job-no-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "GET",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f",
+        "body_utf8": "",
+        "body_base64": ""
+      },
+      "signature": "TUNdbnqILwczR41Hj00wpUFN3mkQivq7wpYPRi67h5C3ayHpf5jO7zbo/+zaS5f5cJ6a+MtsS3Dy3HS7prESDQ==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\nGET\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "method-not-upper-cased",
+      "description": "Signer signed the method in lower case.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "BxScgth+yy42BfnPbJOOwwCQf47njIauJoSuEHazdsJETrJw9IXLRLUP7+ag+F3NNIYuJ6X56zqepyvvCxfgAg==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\npost\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "legacy-mock-canonical",
+      "description": "The pre-v1 mock canonical (no key id, no request id) is not accepted.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "mmsPYS2kH2N+ff2meWmnvRfp3lfjd+RDA/hIYLsSVlUDp+YLrEpbvXSauMAQgvJ2VGK/Ldesw+l1/0uMAZ65DQ==",
+      "signed_canonical": "demo-partner\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "crlf-separator",
+      "description": "Signer joined lines with CRLF.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "sZtPNezlhvgsKFuiaMiVmN1neMvVx16LrVuwm7wGdnYYu2rBtS27pZEXB5PZVm442YwcYRQizkTbdQcSq9+vCA==",
+      "signed_canonical": "demo-partner\r\nkp-2026-11-a\r\nPOST\r\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\r\n1764000000000\r\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\r\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+      "signed_by": "rfc8032_test1",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "wrong-key",
+      "description": "Correct canonical, signed with a different key (RFC 8032 TEST 2).",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "xwWfBrxcOaHM6ayhHUXLTi2RUs2TQRHKwyqITLwJGMgH1zjsc7omos7cjLu1JseiKcfU+NG1pMWRbVSa98JWAw==",
+      "signed_canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93\ncb8da5c001b39bc3549d902c9ca89b31a1455cfa062a47f953f5c3888d957bc9",
+      "signed_by": "rfc8032_test2",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-base64url",
+      "description": "base64url alphabet instead of standard base64.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu-JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr_3xsgKhqMGaD6lxbpvzsBQ",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-unpadded",
+      "description": "Standard base64 without `==` padding.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-non-canonical-padding-bits",
+      "description": "Same 64 bytes, but non-zero padding bits in the last char (a second spelling).",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBR==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-whitespace",
+      "description": "Valid signature with surrounding whitespace.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": " syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ== ",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-hex",
+      "description": "Signature hex-encoded instead of base64.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "b32632b6d5bcc398451eed73ef58e1aea85352958242ef89622051cb70a62eaeead95ded9f0bb24b138e143d102d996bff7c6c80a86a306683ea5c5ba6fcec05",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-truncated",
+      "description": "Signature truncated to 63 bytes.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzs",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-bit-flip",
+      "description": "One bit of the signature flipped.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "siYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ==",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    },
+    {
+      "id": "signature-empty",
+      "description": "Empty x-signature header.",
+      "derived_from": "post-unlock-json-body",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"ios\",\"product_id\":\"com.example.app.idphoto\",\"transaction_id\":\"2000000812345678\",\"environment\":\"production\",\"price\":{\"amount_minor\":1999,\"currency\":\"PLN\"},\"price_source\":\"store\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoiaW9zIiwicHJvZHVjdF9pZCI6ImNvbS5leGFtcGxlLmFwcC5pZHBob3RvIiwidHJhbnNhY3Rpb25faWQiOiIyMDAwMDAwODEyMzQ1Njc4IiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIiwicHJpY2UiOnsiYW1vdW50X21pbm9yIjoxOTk5LCJjdXJyZW5jeSI6IlBMTiJ9LCJwcmljZV9zb3VyY2UiOiJzdG9yZSJ9"
+      },
+      "signature": "",
+      "public_key": "rfc8032_test1",
+      "expected": {
+        "valid": false
+      }
+    }
+  ]
+}

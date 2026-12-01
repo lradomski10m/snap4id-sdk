@@ -1,0 +1,149 @@
+---
+title: iOS (WKWebView + StoreKit 2)
+description: Natywny host iOS dla strony Snap4ID - wstrzyknięcie shimu, obsługa wiadomości, dostarczanie, zakup StoreKit 2 i jego zakończenie.
+documents: [embed-protocol]
+sourceHash: '8918f3fede56'
+sidebar:
+  label: iOS
+  order: 2
+---
+
+import { Code } from '@astrojs/starlight/components';
+import shim from '../../../../../generated/shim.json';
+
+Szkic strony hosta w Swift: każdy element wymagany przez [kontrakt hosta](/pl/integrate/native-app/), bez otaczającej
+struktury aplikacji. Kształt wiadomości: [wiadomości mostka](/pl/reference/bridge-protocol/messages/).
+
+## Shim
+
+Skrypt należy dołączyć do aplikacji (jest generowany z `@snap4id-sdk/embed-protocol`; odświeżyć przy przejściu na
+nową wersję major protokołu). Przekazuje wiadomości strony do obsługi wiadomości skryptu `snap4idHost`.
+
+<Code code={shim.ios} lang="js" title="snap4id-shim.js" />
+
+## WebView i mostek
+
+```swift
+import WebKit
+
+final class Snap4IdHostController: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
+  let webView: WKWebView
+  private let handlerName = "snap4idHost"
+
+  init(shim: String) {
+    let content = WKUserContentController()
+    content.addUserScript(WKUserScript(source: shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    let config = WKWebViewConfiguration()
+    config.userContentController = content
+    config.allowsInlineMediaPlayback = true
+    webView = WKWebView(frame: .zero, configuration: config)
+    super.init()
+    content.add(self, name: handlerName) // weak-wrap in production to avoid a retain cycle
+    webView.navigationDelegate = self
+    webView.uiDelegate = self
+  }
+
+  func open(partnerId: String) {
+    webView.load(URLRequest(url: URL(string: "https://snap4.id/embed/\(partnerId)")!))
+  }
+
+  // Page → host: one JSON string per message, from the Snap4ID main frame only.
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    let origin = message.frameInfo.securityOrigin
+    guard message.frameInfo.isMainFrame, origin.protocol == "https", origin.host == "snap4.id",
+          let json = message.body as? String else { return }
+    handle(json) // parse { v, id, type, payload, replyTo? }, validate, dispatch on type
+  }
+
+  // Host → page: hand the JSON string to the shim's deliver function.
+  func send(_ json: String) {
+    let literal = String(data: try! JSONEncoder().encode(json), encoding: .utf8)! // a JS string literal
+    webView.evaluateJavaScript("window.__snap4idHostDeliver && window.__snap4idHostDeliver(\(literal));")
+  }
+
+  // Only Snap4ID in the main frame; other links open outside (or not at all).
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+               decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    guard action.targetFrame?.isMainFrame == true else { return decisionHandler(.allow) }
+    let url = action.request.url
+    decisionHandler(url?.scheme == "https" && url?.host == "snap4.id" ? .allow : .cancel)
+  }
+
+  // Camera for the capture step (NSCameraUsageDescription in Info.plist).
+  func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+               initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+               decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+    decisionHandler(origin.host == "snap4.id" ? .grant : .deny)
+  }
+}
+```
+
+Wybór zdjęcia z biblioteki przez `<input type="file">` wymaga `NSPhotoLibraryUsageDescription`; zapis do Zdjęć
+wymaga `NSPhotoLibraryAddUsageDescription`.
+
+## Odpowiedź na `hello`
+
+Odpowiedź od razu, z `replyTo` = `id` wiadomości `hello` strony:
+
+```json
+{ "v": 1, "id": "<new uuid>", "type": "hello", "replyTo": "<page hello id>",
+  "payload": { "protocolVersion": "1.0", "platform": "ios", "appVersion": "4.2.0",
+    "consent": { "statistics": true }, "capabilities": { "save": true, "share": true } } }
+```
+
+Następnie cena produktu wskazanego przez stronę dla App Store (`payload.productIds.ios`), również z `replyTo` = `id`
+wiadomości `hello` strony. Pochodzi ze StoreKit (`Product.products(for: [id])`: `displayPrice`; `amount_minor` z
+`price` w jednostkach podrzędnych, `currency` z `priceFormatStyle.currencyCode`); brak produktu ⇒ `"products": {}`:
+
+```json
+{ "v": 1, "id": "<new uuid>", "type": "price.result", "replyTo": "<page hello id>",
+  "payload": { "products": { "pl.example.app.idphoto": { "amount_minor": 1999, "currency": "PLN", "display_price": "19,99 zł" } } } }
+```
+
+## Zakup po `purchase.request`
+
+```swift
+import StoreKit
+
+func buy(productId: String, appAccountToken: String) async throws -> [String: Any] {
+  guard let product = try await Product.products(for: [productId]).first,
+        let token = UUID(uuidString: appAccountToken) else { return ["status": "failed", "reason": "no_product"] }
+  switch try await product.purchase(options: [.appAccountToken(token)]) {
+  case .success(let verification):
+    // Do NOT finish yet. Record (paymentRef, transaction id) for recovery first.
+    return ["status": "succeeded", "receipt": ["kind": "app-store", "jws": verification.jwsRepresentation]]
+  case .pending:
+    return ["status": "pending"]
+  case .userCancelled:
+    return ["status": "cancelled"]
+  @unknown default:
+    return ["status": "failed", "reason": "unknown"]
+  }
+}
+```
+
+Należy odpowiedzieć `purchase.result` z `jobId`, `paymentRef` i tym wynikiem, `replyTo` = `id` żądania. Gdy
+potwierdzenia sprawdza **Państwa backend**, najpierw trzeba wysłać `jws` do backendu, a `succeeded` bez `receipt`
+odpowiedzieć dopiero po odblokowaniu zlecenia.
+
+## Zakończenie po odblokowaniu
+
+```swift
+func finishPurchase(appAccountToken: UUID) async {
+  for await result in Transaction.unfinished {
+    if case .verified(let transaction) = result, transaction.appAccountToken == appAccountToken {
+      await transaction.finish()
+    }
+  }
+}
+```
+
+Funkcję należy wywołać po przyjściu `job.completed` dla zlecenia (gdy potwierdzenie sprawdziła strona) lub po potwierdzeniu
+odblokowania przez backend, a także dla `duplicate_purchase` (następnie zwrócić zakup). Przy każdym uruchomieniu
+aplikacji należy przejrzeć `Transaction.unfinished` i nasłuchiwać `Transaction.updates`: odblokować to, co nadal jest
+niezakończone (zatwierdzone „Zapytaj o zakup” staje się niezamówionym `purchase.result`, gdy strona jest otwarta), oraz
+ponownie otworzyć `/embed/{partnerId}/job/{jobId}` dla opłaconych, niedostarczonych zleceń.
+
+:::tip[Następny krok]
+[Konfiguracja płatności](/pl/set-up-payments/snap4id-checks/), a następnie [test ze StoreKit w Xcode](/pl/test/app-store/).
+:::

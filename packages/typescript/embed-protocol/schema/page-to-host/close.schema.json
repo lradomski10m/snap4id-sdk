@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/page-to-host/close.schema.json",
+  "title": "page to host: close",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {}
+}

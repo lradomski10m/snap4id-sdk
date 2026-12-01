@@ -1,0 +1,53 @@
+{
+  "name": "@snap4id-sdk/purchase-verifier",
+  "version": "1.0.0",
+  "description": "Store purchase verification (App Store / Play) and verifyAndUnlock over the Partner API",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json",
+    "./schema/*": "./schema/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "schema": "tsx scripts/export-schema.ts",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@snap4id-sdk/embed-protocol": "^1.0.0",
+    "@snap4id-sdk/partner-api": "^1.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0",
+    "@peculiar/x509": "^3.1.0"
+  },
+  "module": "./dist/esm/index.js",
+  "files": [
+    "dist",
+    "README.md",
+    "schema",
+    "CHANGELOG.md"
+  ],
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

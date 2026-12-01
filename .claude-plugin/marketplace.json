@@ -1,0 +1,14 @@
+{
+  "name": "snap4id-sdk",
+  "owner": {
+    "name": "Snap4ID"
+  },
+  "description": "Snap4ID partner SDK: coding-agent skills for embedding Snap4ID ID photos in a mobile app",
+  "plugins": [
+    {
+      "name": "snap4id",
+      "source": "./agent-context",
+      "description": "Skills to integrate the Snap4ID embed, verify store receipts in your backend and debug a stuck purchase"
+    }
+  ]
+}

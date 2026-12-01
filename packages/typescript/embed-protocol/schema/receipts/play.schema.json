@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/receipts/play.schema.json",
+  "title": "Play receipt",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "play"
+    },
+    "originalJson": {
+      "type": "string",
+      "minLength": 1
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "required": [
+    "kind",
+    "originalJson",
+    "signature"
+  ]
+}

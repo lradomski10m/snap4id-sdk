@@ -1,0 +1,26 @@
+.DS_Store
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# Expo / React Native
+.expo/
+examples/*/ios/
+examples/*/android/
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+# Docs site (Astro) build cache and output
+.astro/
+docs/dist/
+# Copy of /agent-context/ served by the docs site (docs/scripts/sync-agent-context.mjs)
+docs/public/agent-context/
+# Local state of the fake Snap4ID page and the examples (jobs, generated test keys)
+.local/
+# Script and Maestro output of the examples
+examples/*/out/

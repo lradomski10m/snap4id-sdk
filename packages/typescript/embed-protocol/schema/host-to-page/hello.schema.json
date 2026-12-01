@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/host-to-page/hello.schema.json",
+  "title": "host to page: hello",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^(\\d+)\\.(\\d+)$"
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "ios",
+        "android",
+        "test"
+      ]
+    },
+    "appVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "consent": {
+      "type": "object",
+      "properties": {
+        "statistics": {
+          "type": "boolean"
+        },
+        "marketing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "save": {
+          "type": "boolean"
+        },
+        "share": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "save",
+        "share"
+      ]
+    },
+    "doneScreen": {
+      "type": "string",
+      "enum": [
+        "all",
+        "photo",
+        "none"
+      ]
+    },
+    "theme": {
+      "description": "Partner-theme overrides: token path → value, the partner config theme format; merged over the partner config theme, host wins per key. Validated by the page (unknown keys dropped, an invalid theme ignored). A value of the wrong shape is ignored.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 64
+      }
+    },
+    "copy": {
+      "description": "Copy overrides: copy id → { lowercase locale: plain text }; ids and limits in common/host-copy.schema.json. Invalid entries are dropped by the page, the rest applied.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "protocolVersion",
+    "platform",
+    "appVersion"
+  ]
+}

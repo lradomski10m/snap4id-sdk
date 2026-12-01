@@ -1,0 +1,64 @@
+{
+  "name": "@snap4id-sdk/app-embed",
+  "version": "1.0.0",
+  "description": "React Native component that embeds Snap4ID in a WebView: bridge, purchases, delivery, recovery",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./dev": "./src/dev/index.ts",
+    "./app.plugin.js": "./app.plugin.js"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "jest --ci"
+  },
+  "dependencies": {
+    "@snap4id-sdk/embed-protocol": "^1.0.0"
+  },
+  "peerDependencies": {
+    "expo": "^58.0.0",
+    "expo-constants": "^58.0.0",
+    "expo-file-system": "^58.0.0",
+    "expo-iap": "^6.4.4",
+    "expo-media-library": "^58.0.0",
+    "expo-sharing": "^58.0.0",
+    "react": "^19.3.0",
+    "react-native": "^0.88.1",
+    "react-native-webview": "^14.0.1"
+  },
+  "peerDependenciesMeta": {
+    "expo-iap": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@expo/config-plugins": "~58.0.13",
+    "@jest/globals": "^30",
+    "@testing-library/react-native": "^14.1.0",
+    "@types/jest": "^30",
+    "@types/react": "~19.3.0",
+    "eslint": "^9",
+    "eslint-config-expo": "~58.0.0",
+    "fast-check": "^4.11.0",
+    "jest": "^30",
+    "jest-expo": "~58.0.14",
+    "typescript": "~6.0.3"
+  },
+  "files": [
+    "src",
+    "plugin",
+    "android",
+    "app.plugin.js",
+    "expo-module.config.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "license": "Apache-2.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -1,0 +1,32 @@
+---
+// Starlight's page title, followed by the packages and versions the page documents (frontmatter `documents`).
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import versions from '../versions.json';
+
+type Package = keyof typeof versions.packages;
+const route = Astro.locals.starlightRoute;
+// Pages rendered by starlight-openapi have no `documents` frontmatter: they document the Partner API.
+const documents: Package[] =
+  route.entry.data.documents ?? (route.id.startsWith('reference/partner-api') ? ['partner-api'] : []);
+const label = documents.map((name) => `@snap4id-sdk/${name} ${versions.packages[name]}`).join(' · ');
+const pl = route.lang === 'pl';
+const isSplash = Astro.locals.starlightRoute.entry.data.template === 'splash';
+---
+
+<Default />
+{
+  !isSplash && documents.length > 0 && (
+    <p class="documents">
+      {pl ? 'Dotyczy' : 'Documents'} {label}
+      {documents.includes('embed-protocol') ? ` · ${pl ? 'protokół' : 'protocol'} ${versions.protocol}` : ''}
+    </p>
+  )
+}
+
+<style>
+  .documents {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>

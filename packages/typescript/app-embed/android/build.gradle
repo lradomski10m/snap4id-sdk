@@ -1,0 +1,23 @@
+// Native part of @snap4id-sdk/app-embed (Android only, autolinked by Expo): registers the bridge shim as a
+// document-start script on the flow's WebView (src/flow/document-start.ts).
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.snap4id.appembed'
+version = '1.0.0'
+
+android {
+  namespace "dev.snap4id.appembed"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  // Same artifact react-native-webview 14 depends on (WebViewCompat.addDocumentStartJavaScript: 1.5.0+).
+  implementation 'androidx.webkit:webkit:1.14.0'
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/host-to-page/purchase.result.schema.json",
+  "title": "host to page: purchase.result",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "paymentRef": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "succeeded",
+        "cancelled",
+        "failed",
+        "pending",
+        "busy"
+      ]
+    },
+    "receipt": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "fake"
+            },
+            "testOnly": {
+              "type": "boolean",
+              "const": true
+            },
+            "transactionId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "productId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "accountToken": {
+              "type": "string",
+              "minLength": 1
+            },
+            "purchasedAt": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "testOnly",
+            "transactionId",
+            "productId",
+            "accountToken",
+            "purchasedAt"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "app-store"
+            },
+            "jws": {
+              "type": "string",
+              "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]*$"
+            }
+          },
+          "required": [
+            "kind",
+            "jws"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "play"
+            },
+            "originalJson": {
+              "type": "string",
+              "minLength": 1
+            },
+            "signature": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+            }
+          },
+          "required": [
+            "kind",
+            "originalJson",
+            "signature"
+          ]
+        }
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "price": {
+      "type": "object",
+      "properties": {
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "amount_minor",
+        "currency"
+      ]
+    }
+  },
+  "required": [
+    "jobId",
+    "paymentRef",
+    "status"
+  ]
+}

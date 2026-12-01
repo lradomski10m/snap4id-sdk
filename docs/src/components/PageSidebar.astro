@@ -1,0 +1,142 @@
+---
+// The right-hand "On this page" panel, narrower than Starlight's and collapsible. Below Starlight's `lg` breakpoint
+// (72rem) it is hidden and the compact dropdown under the header takes over. From 72rem it is a rail that opens to
+// 14rem; it starts collapsed below 90rem so the reading column stays wide. The reader's choice is remembered
+// (`localStorage['s4-toc']`, best effort); the inline script in astro.config.mjs applies it before the first paint.
+import MobileTableOfContents from '@astrojs/starlight/components/MobileTableOfContents.astro';
+import TableOfContents from '@astrojs/starlight/components/TableOfContents.astro';
+
+const pl = Astro.locals.starlightRoute.lang === 'pl';
+---
+
+{
+  Astro.locals.starlightRoute.toc && (
+    <>
+      <div class="lg:sl-hidden">
+        <MobileTableOfContents />
+      </div>
+      <div class="s4-toc sl-hidden lg:sl-block">
+        <button
+          type="button"
+          class="s4-toc-toggle"
+          aria-controls="s4-toc-body"
+          aria-expanded="true"
+          data-s4-toc-toggle
+          data-label-open={pl ? 'Zwiń spis treści' : 'Collapse the table of contents'}
+          data-label-closed={pl ? 'Pokaż spis treści' : 'Show the table of contents'}
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6h16M4 12h10M4 18h13" />
+          </svg>
+          <span class="s4-toc-label">{Astro.locals.t('tableOfContents.onThisPage')}</span>
+          <svg class="s4-toc-caret" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <div id="s4-toc-body" class="s4-toc-body">
+          <TableOfContents />
+        </div>
+      </div>
+    </>
+  )
+}
+
+<script>
+  const root = document.documentElement;
+  const sync = () => {
+    const open = root.dataset.s4Toc !== 'collapsed';
+    for (const button of document.querySelectorAll('[data-s4-toc-toggle]')) {
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('title', (open ? button.dataset.labelOpen : button.dataset.labelClosed) ?? '');
+    }
+  };
+  for (const button of document.querySelectorAll('[data-s4-toc-toggle]')) {
+    button.addEventListener('click', () => {
+      root.dataset.s4Toc = root.dataset.s4Toc === 'collapsed' ? 'open' : 'collapsed';
+      try {
+        localStorage.setItem('s4-toc', root.dataset.s4Toc);
+      } catch {
+        // Storage blocked: the choice lasts for this page only.
+      }
+      sync();
+    });
+  }
+  sync();
+</script>
+
+<style>
+  @layer starlight.core {
+    .s4-toc {
+      padding: 0.75rem 0.75rem 1rem;
+    }
+    .s4-toc-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.375rem 0.5rem;
+      border: 0;
+      border-radius: 0.375rem;
+      background: transparent;
+      color: var(--sl-color-white);
+      font: inherit;
+      font-size: var(--sl-text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: start;
+    }
+    .s4-toc-toggle:hover {
+      background: var(--sl-color-gray-6);
+    }
+    .s4-toc-toggle:focus-visible {
+      outline: 2px solid var(--sl-color-accent);
+      outline-offset: 1px;
+    }
+    .s4-toc-label {
+      flex: 1;
+    }
+    .s4-toc-caret {
+      transform: rotate(180deg);
+      transition: transform 0.15s ease;
+    }
+    .s4-toc-body {
+      margin-top: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+    /* The toggle is the heading; Starlight's own "On this page" heading would repeat it. */
+    .s4-toc-body :global(h2) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .s4-toc-body :global(:where(a)) {
+      display: block;
+      font-size: var(--sl-text-xs);
+      line-height: 1.4;
+      text-decoration: none;
+      color: var(--sl-color-gray-3);
+      overflow-wrap: anywhere;
+    }
+    .s4-toc-body :global(:where(a):hover) {
+      color: var(--sl-color-white);
+    }
+    :global([data-s4-toc='collapsed']) .s4-toc {
+      padding-inline: 0.5rem;
+    }
+    :global([data-s4-toc='collapsed']) .s4-toc-body,
+    :global([data-s4-toc='collapsed']) .s4-toc-label {
+      display: none;
+    }
+    :global([data-s4-toc='collapsed']) .s4-toc-toggle {
+      justify-content: center;
+    }
+    :global([data-s4-toc='collapsed']) .s4-toc-caret {
+      transform: none;
+    }
+  }
+</style>

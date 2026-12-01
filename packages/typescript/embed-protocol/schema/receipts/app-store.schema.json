@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/receipts/app-store.schema.json",
+  "title": "App Store receipt",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "app-store"
+    },
+    "jws": {
+      "type": "string",
+      "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]*$"
+    }
+  },
+  "required": [
+    "kind",
+    "jws"
+  ]
+}

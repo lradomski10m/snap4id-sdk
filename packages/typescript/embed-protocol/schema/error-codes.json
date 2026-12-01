@@ -1,0 +1,64 @@
+{
+  "embed_unavailable": {
+    "fatal": true,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "handshake_timeout": {
+    "fatal": true,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "unsupported_protocol": {
+    "fatal": true,
+    "directions": [
+      "page-to-host",
+      "host-to-page"
+    ]
+  },
+  "job_not_found": {
+    "fatal": true,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "processing_failed": {
+    "fatal": false,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "unlock_rejected": {
+    "fatal": false,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "duplicate_purchase": {
+    "fatal": false,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "artifacts_unavailable": {
+    "fatal": false,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "maintenance": {
+    "fatal": false,
+    "directions": [
+      "page-to-host"
+    ]
+  },
+  "invalid_message": {
+    "fatal": false,
+    "directions": [
+      "page-to-host",
+      "host-to-page"
+    ]
+  }
+}

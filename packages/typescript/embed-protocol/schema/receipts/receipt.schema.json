@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/receipts/receipt.schema.json",
+  "title": "receipt",
+  "description": "Discriminated on `kind`.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "fake"
+        },
+        "testOnly": {
+          "type": "boolean",
+          "const": true
+        },
+        "transactionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accountToken": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purchasedAt": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kind",
+        "testOnly",
+        "transactionId",
+        "productId",
+        "accountToken",
+        "purchasedAt"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "app-store"
+        },
+        "jws": {
+          "type": "string",
+          "pattern": "^[\\w-]+\\.[\\w-]+\\.[\\w-]*$"
+        }
+      },
+      "required": [
+        "kind",
+        "jws"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "play"
+        },
+        "originalJson": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      },
+      "required": [
+        "kind",
+        "originalJson",
+        "signature"
+      ]
+    }
+  ]
+}

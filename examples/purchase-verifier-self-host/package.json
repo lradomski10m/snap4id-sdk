@@ -1,0 +1,17 @@
+{
+  "name": "@snap4id-sdk/purchase-verifier-self-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted purchase verifier: a plain node:http server around @snap4id-sdk/purchase-verifier",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@snap4id-sdk/purchase-verifier": "^1.0.0",
+    "firebase-admin": "^14.5.1"
+  }
+}

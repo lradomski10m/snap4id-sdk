@@ -1,0 +1,28 @@
+{
+  "name": "@snap4id-sdk/docs-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The partner documentation site (Astro Starlight) and the agent context files; exported to the public SDK repository as docs/",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/sync-agent-context.mjs && astro dev",
+    "build": "node scripts/sync-agent-context.mjs && astro build && node scripts/check-built-sidebar.mjs && node scripts/absolute-llms-links.mjs",
+    "preview": "node scripts/sync-agent-context.mjs && astro preview",
+    "generate": "node scripts/generate-reference.mjs",
+    "test": "node scripts/generate-reference.mjs --check && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@astrojs/markdown-remark": "7.3.8",
+    "@astrojs/starlight": "0.42.11",
+    "astro": "7.4.11",
+    "astro-mermaid": "2.2.1",
+    "cookie": "2.0.2",
+    "mermaid": "12.4.0",
+    "starlight-links-validator": "0.27.0",
+    "starlight-llms-txt": "0.12.0",
+    "starlight-openapi": "0.27.1"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

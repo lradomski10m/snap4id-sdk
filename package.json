@@ -1,0 +1,35 @@
+{
+  "name": "snap4id-sdk",
+  "private": true,
+  "description": "Snap4ID partner SDK: embed Snap4ID ID-photo capture in your app, verify store purchases, call the Partner API",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "packages/typescript/*",
+    "examples/*",
+    "tools/*",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:packages": "npm run build -w packages/typescript/embed-protocol -w packages/typescript/partner-api -w packages/typescript/purchase-verifier",
+    "build": "npm run build:packages && npm run typecheck",
+    "typecheck": "npm run --workspace packages/typescript --workspace examples --workspace tools --if-present typecheck",
+    "lint": "npm run --workspace packages/typescript --workspace examples --workspace tools --if-present lint",
+    "test": "npm run --workspace packages/typescript --workspace examples --workspace tools --if-present test",
+    "fake-page": "npm run build:packages && npm run --workspace tools/fake-snap4id-page dev",
+    "check:packages": "node scripts/check-packages.mjs",
+    "docs:build": "npm run --workspace docs build",
+    "docs:dev": "npm run --workspace docs dev",
+    "docs:test": "npm run --workspace docs test",
+    "check:export": "node scripts/check-export-stamp.mjs",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.7",
+    "prettier": "^3.3.3",
+    "publint": "^0.3.12",
+    "@arethetypeswrong/cli": "^0.18.2"
+  }
+}

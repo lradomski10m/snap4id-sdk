@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/receipts/fake.schema.json",
+  "title": "fake receipt",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "const": "fake"
+    },
+    "testOnly": {
+      "type": "boolean",
+      "const": true
+    },
+    "transactionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "productId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "accountToken": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purchasedAt": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "kind",
+    "testOnly",
+    "transactionId",
+    "productId",
+    "accountToken",
+    "purchasedAt"
+  ]
+}

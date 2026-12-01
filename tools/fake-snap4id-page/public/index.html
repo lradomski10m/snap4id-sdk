@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fake Snap4ID page</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 12px;
+        color: #222;
+        background: #fff;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      h2 {
+        font-size: 16px;
+        margin-top: 16px;
+      }
+      .row {
+        margin: 6px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      button {
+        font-size: 16px;
+        padding: 10px 12px;
+        border: 1px solid #555;
+        border-radius: 6px;
+        background: #eee;
+      }
+      ul {
+        padding-left: 18px;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+      }
+      #status {
+        font-weight: bold;
+      }
+      /* Long ids, URLs and logged JSON wrap instead of widening the page past a phone screen. */
+      body,
+      ul,
+      li,
+      span,
+      div {
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/page.js"></script>
+  </body>
+</html>

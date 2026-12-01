@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/host-to-page/back.schema.json",
+  "title": "host to page: back",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {}
+}

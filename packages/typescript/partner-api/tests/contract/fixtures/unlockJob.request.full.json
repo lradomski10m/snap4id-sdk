@@ -1,0 +1,16 @@
+{
+  "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+  "platform": "ios",
+  "product_id": "com.example.photo.passport",
+  "transaction_id": "2000000812345678",
+  "environment": "production",
+  "original_transaction_id": "2000000812345600",
+  "price": {
+    "amount_minor": 1999,
+    "currency": "PLN"
+  },
+  "price_source": "store",
+  "receipt": {
+    "any": "thing"
+  }
+}

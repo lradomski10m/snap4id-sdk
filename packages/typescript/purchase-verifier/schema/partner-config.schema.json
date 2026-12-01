@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/purchase-verifier/1.0/partner-config.schema.json",
+  "title": "purchase verifier partner configuration",
+  "description": "Purchase verifier partner configuration. Load-time rules not expressible here: partner_id must equal the partner id the document is loaded for; play_public_key must parse as an RSA public key; a production deployment refuses allowed_environments listing xcode or test, and allows sandbox only while sandbox_in_prod_until is in the future.",
+  "type": "object",
+  "properties": {
+    "partner_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+    },
+    "apps": {
+      "type": "object",
+      "properties": {
+        "ios": {
+          "type": "object",
+          "properties": {
+            "bundle_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$"
+            },
+            "product_ids": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "bundle_id",
+            "product_ids"
+          ],
+          "additionalProperties": false
+        },
+        "android": {
+          "type": "object",
+          "properties": {
+            "package_name": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$"
+            },
+            "product_ids": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$"
+              },
+              "uniqueItems": true
+            },
+            "play_public_key": {
+              "type": "string",
+              "contentEncoding": "base64",
+              "description": "Base64 DER (SPKI) of the RSA licensing public key, as Play Console shows it."
+            }
+          },
+          "required": [
+            "package_name",
+            "product_ids",
+            "play_public_key"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "allowed_environments": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "production",
+          "sandbox",
+          "xcode",
+          "test"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "sandbox_in_prod_until": {
+      "description": "Production deployments only: sandbox receipts are allowed until this instant.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    }
+  },
+  "required": [
+    "partner_id",
+    "apps",
+    "allowed_environments"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,56 @@
+---
+// Starlight's two-column layout with a narrower right column whose width follows the table-of-contents state
+// (`--s4-toc-width`, set in src/styles/brand.css from `data-s4-toc`); the reading column takes the rest.
+---
+
+<div class="lg:sl-flex">
+  {
+    Astro.locals.starlightRoute.toc && (
+      <aside class="right-sidebar-container print:hidden">
+        <div class="right-sidebar">
+          <slot name="right-sidebar" />
+        </div>
+      </aside>
+    )
+  }
+  <div class="main-pane"><slot /></div>
+</div>
+
+<style>
+  @layer starlight.core {
+    .main-pane {
+      isolation: isolate;
+    }
+
+    @media (min-width: 72rem) {
+      .right-sidebar-container {
+        order: 2;
+        position: relative;
+        flex-shrink: 0;
+        margin-inline-start: auto;
+        width: var(--s4-toc-width);
+      }
+
+      .right-sidebar {
+        position: fixed;
+        top: 0;
+        width: var(--s4-toc-width);
+        height: 100vh;
+        padding-top: var(--sl-nav-height);
+        border-inline-start: 1px solid var(--sl-color-hairline);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+
+      .main-pane {
+        width: 100%;
+      }
+
+      :global([data-has-sidebar][data-has-toc]) .main-pane {
+        --sl-content-margin-inline: auto;
+        order: 1;
+        width: calc(100% - var(--s4-toc-width));
+      }
+    }
+  }
+</style>

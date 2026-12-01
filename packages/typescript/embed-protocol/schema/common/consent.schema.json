@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/common/consent.schema.json",
+  "title": "consent",
+  "type": "object",
+  "properties": {
+    "statistics": {
+      "type": "boolean"
+    },
+    "marketing": {
+      "type": "boolean"
+    }
+  }
+}

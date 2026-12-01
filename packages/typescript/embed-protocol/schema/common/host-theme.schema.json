@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/common/host-theme.schema.json",
+  "title": "host theme overrides",
+  "description": "hello.theme: partner-theme token path to value, the partner config theme format. The page validates keys and values against its partner-theme catalogue (unknown keys dropped, an invalid theme ignored) and merges the result over the partner config theme, host winning per key.",
+  "type": "object",
+  "propertyNames": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 64
+  },
+  "additionalProperties": {
+    "type": "string",
+    "maxLength": 64
+  }
+}

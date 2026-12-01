@@ -1,0 +1,201 @@
+---
+title: API komponentu
+description: Publiczne API @snap4id-sdk/app-embed - createSnap4IdClient, klient, Snap4IdFlow, Snap4IdResume, plugin konfiguracyjny i moduł testowy.
+documents: [app-embed]
+sourceHash: '9856cadd5c83'
+sidebar:
+  label: API komponentu
+  order: 1
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Punkty wejścia: `@snap4id-sdk/app-embed` (React Native), `@snap4id-sdk/app-embed/dev` (gotowy testowy sklep do
+symulatorów; tylko buildy deweloperskie), `@snap4id-sdk/app-embed/testing` (atrapy do testów jednostkowych; nigdy w
+aplikacji produkcyjnej) oraz plugin konfiguracyjny Expo `@snap4id-sdk/app-embed`. Typy protokołu są reeksportowane z
+`@snap4id-sdk/embed-protocol`. Przewodniki: [szybki start](/pl/integrate/react-native/) i
+[szczegóły komponentu](/pl/integrate/react-native/details/).
+
+## `createSnap4IdClient(config, overrides?)`
+
+Tworzy klienta: raz na proces aplikacji. Przy nieprawidłowej konfiguracji zgłasza `ConfigurationError`
+(`configuration_invalid`).
+
+| Parametr | Typ | Wymagany | Opis |
+| --- | --- | --- | --- |
+| `partnerId` | `string` | tak | Identyfikator partnera z wdrożenia |
+| `purchases` | `'built-in'` \| `AppPurchases` | tak | Wbudowany sklep (`expo-iap`) lub [własny kod sklepu](/pl/integrate/react-native/own-store/) |
+| `onCompleted` | `(completion) => Promise<void> \| void` | tak | Pliki opłaconego zlecenia; co najmniej raz na zlecenie, aż zakończy się sukcesem |
+| `onError` | `(error: ComponentError) => void` | | `{ code, fatal, message?, paymentRef?, jobId?, transactionId? }`, zob. [kody błędów](/pl/reference/errors/#onerror-komponentu) |
+| `onVerifyPurchase` | `(receipt, { jobId, paymentRef, price? }) => Promise<void>` | | Obecne ⇒ potwierdzenia sprawdza Państwa backend ([Państwa backend](/pl/set-up-payments/your-backend/)); limit 15 s |
+| `onBridgeMessage` | `(entry) => void` | | Zanonimizowany ruch mostka, do logów |
+| `namespace` | `string` | | Na zalogowanego użytkownika; domyślnie `'default'` |
+| `theme`, `copy` | `HostTheme`, `HostCopy` | | Nadpisania [motywu](/pl/customize/theme/) i [tekstów](/pl/customize/texts/) |
+| `origin` | `string` | | Domyślnie `https://snap4.id`; w buildach produkcyjnych nie ustawiać |
+| `trustedOrigins` | `string[]` | | Dodatkowe dokładne originy HTTPS (tylko przedprodukcyjne Snap4ID) |
+| `allowLocalOrigins` | `boolean` | | **Tylko buildy testowe.** Pozwala buildowi wydaniowemu ładować `http://127.0.0.1[:port]` / `http://10.0.2.2[:port]` (lokalne Snap4ID lub [testową stronę Snap4ID](/pl/test/fake-store/#testowa-strona-snap4id)); domyślnie `false`. Buildy deweloperskie dopuszczają lokalne originy bez tego |
+| `storage` | `JsonStore` | | Domyślnie: `FileJsonStorage`, pliki JSON przez `expo-file-system` |
+| `devHooks` | `DevHooks` | | Z `./testing`; ignorowane poza buildami deweloperskimi |
+
+`AppPurchases` = `{ onPurchaseRequest, onConfirmPurchase, getUnfinishedPurchases?, getPendingPurchases?, getPrice? }`.
+`overrides.builtInStore` zastępuje sklep stojący za `'built-in'` (testowy sklep w buildach deweloperskich, z
+`createDevFakeStore()` w `@snap4id-sdk/app-embed/dev`; zob. [testowy sklep](/pl/test/fake-store/#uruchomienia-w-symulatorze-z-testowym-sklepem)).
+
+<Tabs syncKey="trust">
+<TabItem label="Sprawdza Snap4ID">
+
+```ts
+import { createSnap4IdClient } from '@snap4id-sdk/app-embed';
+
+export const snap4id = createSnap4IdClient({
+  partnerId: 'your-partner-id',
+  purchases: 'built-in',
+  onCompleted: (completion) => snap4id.downloadArtifacts(completion),
+  onError: (error) => log.warn(error.code),
+});
+```
+
+</TabItem>
+<TabItem label="Własny backend">
+
+```ts
+import { AlreadyPaidError, createSnap4IdClient } from '@snap4id-sdk/app-embed';
+
+export const snap4id = createSnap4IdClient({
+  partnerId: 'your-partner-id',
+  purchases: 'built-in',
+  onVerifyPurchase: async (receipt, { jobId, paymentRef, price }) => {
+    const res = await api.post('/snap4id/purchases', { jobId, paymentRef, receipt, price });
+    if (res.status === 409) throw new AlreadyPaidError();
+    if (!res.ok) throw new Error(`verify failed: ${res.status}`);
+  },
+  onCompleted: (completion) => snap4id.downloadArtifacts(completion),
+});
+```
+
+</TabItem>
+</Tabs>
+
+### Produkt i jego cena
+
+Produkt to element zakupu w aplikacji, który tworzą Państwo w swoim sklepie (App Store Connect, Google Play Console).
+Jego identyfikator przekazują Państwo Snap4ID przy wdrożeniu, po jednym na sklep; aplikacja niczego nie konfiguruje.
+Strona wskazuje produkt i prosi komponent o jego cenę ze sklepu, którą pokazuje na przycisku zamówienia:
+
+1. `hello` strony zawiera Państwa identyfikatory z konfiguracji partnera: `{ "ios": "pl.example.app.idphoto",
+   "android": "pl.example.app.idphoto" }`.
+2. Komponent od razu odpowiada na `hello`, potem sprawdza cenę identyfikatora dla swojego sklepu (wbudowany sklep przez
+   `expo-iap`; [własny kod sklepu](/pl/integrate/react-native/own-store/) przez `getPrice`) i wysyła ją stronie
+   ([`price.result`](/pl/reference/bridge-protocol/messages/#priceresult)):
+
+   ```json
+   { "products": { "pl.example.app.idphoto": { "amount_minor": 1999, "currency": "PLN", "display_price": "19,99 zł" } } }
+   ```
+
+Brak ceny (brak identyfikatora dla tego sklepu, sklep nie zna produktu, błąd sklepu) ⇒ strona pokazuje przycisk
+zamówienia bez ceny, a `onError` dostaje niekrytyczny `price_unavailable` z identyfikatorem.
+
+`AppPurchases.getPrice(productId)` (własny kod sklepu): `Promise<ProductPrice | null>`, `ProductPrice` =
+`{ display_price, amount_minor, currency }`.
+
+## Klient
+
+| Element | Zwraca | Opis |
+| --- | --- | --- |
+| `start()` | `Promise<RecoveryReport>` | Nasłuch sklepu + odzyskiwanie; raz przy każdym uruchomieniu aplikacji |
+| `stop()` | `void` | Odłączenie nasłuchu |
+| `recover()` | `Promise<RecoveryReport>` | Ponowne uruchomienie odzyskiwania |
+| `purchaseUpdated(purchase)` | `Promise<void>` | Własny kod sklepu: zakup rozstrzygnięty później (zatwierdzone „Zapytaj o zakup”) |
+| `downloadArtifacts(completion)` | `Promise<void>` | Kopiuje pliki do pamięci aplikacji; zwraca błąd, dopóki wszystkie nie zostaną zapisane |
+| `files` | obiekt | `save(jobId, code)`, `share(jobId, code)`: zapisany plik zlecenia (a w razie braku tymczasowa kopia z linku) |
+| `downloads` | obiekt | Pliki zapisane przez `downloadArtifacts`: `list()` i `forJob(jobId)` zwracają `Promise<DownloadedFile[]>`; `subscribe(listener)` wywołuje `listener(files)` z pełną, zaktualizowaną `DownloadedFile[]` po każdej zmianie i zwraca funkcję anulującą subskrypcję. `DownloadedFile` = `{ jobId, code, title, mimeType, filename, localUri, bytes }` |
+| `resumeQueue.subscribe(listener)` | funkcja wyrejestrowania | Zlecenia, które komponent chce ponownie otworzyć |
+| `jobs()`, `deleteJob(jobId)` | | Zapisy zleceń komponentu |
+
+`recover(config)` (osobny eksport) uruchamia odzyskiwanie przy starcie bez interfejsu, w zadaniu w tle.
+
+## `<Snap4IdFlow>`
+
+Proces na pełnym ekranie. Renderować pod własnym nagłówkiem.
+
+| Właściwość | Typ | Wymagana | Opis |
+| --- | --- | --- | --- |
+| `client` | `Snap4IdClient` | tak | Klient |
+| `onClose` | `({ reason: 'page' \| 'fatal' \| 'back' }) => void` | tak | Zamknięcie ekranu |
+| `jobId` | `string` | | Ponowne otwarcie zlecenia; pominąć dla nowego |
+| `consent` | `{ statistics?: boolean }` | | Brak ⇒ analityka wyłączona; marketing nigdy |
+| `onStateChange` | `({ jobId?, step?, title?, canGoBack }) => void` | | Tytuł nagłówka i krok |
+| `doneScreen` | `'all' \| 'photo' \| 'none'` | | Domyślnie z konfiguracji partnera, zob. [ekran końcowy](/pl/customize/done-screen/) |
+| `capabilities` | `{ save?: boolean; share?: boolean }` | | Domyślnie oba, jeśli obsługiwane |
+| `theme`, `copy` | `HostTheme`, `HostCopy` | | Mają pierwszeństwo przed konfiguracją klienta dla każdego klucza / identyfikatora |
+| `style`, `testID` | | | |
+
+```tsx
+// statisticsConsent: your app's own analytics consent (boolean | undefined); undefined ⇒ analytics off.
+<Snap4IdFlow
+  client={snap4id}
+  consent={{ statistics: statisticsConsent }}
+  doneScreen="photo"
+  onStateChange={({ title }) => navigation.setOptions({ title })}
+  onClose={() => navigation.goBack()}
+/>
+```
+
+## `<Snap4IdResume>`
+
+Ukryte WebView, które po kolei ponownie otwierają zlecenia z kolejki, aby opłacone zlecenia zostały dostarczone po
+przerwaniu aplikacji. Montować raz, blisko korzenia.
+
+| Właściwość | Typ | Wymagana | Opis |
+| --- | --- | --- | --- |
+| `client` | `Snap4IdClient` | tak | Klient |
+| `jobIds` | `string[]` | | Zlecenia do ponownego otwarcia; domyślnie kolejka klienta |
+| `onSettled` | `(jobId, end) => void` | | Ukryta sesja ponownie otwartego zlecenia zakończyła się, z przyczyną |
+
+## Wynik zlecenia (completion)
+
+Co otrzymują `onCompleted` i `downloadArtifacts`.
+
+| Pole | Typ | Opis |
+| --- | --- | --- |
+| `jobId` | `string` | Opłacone zlecenie |
+| `orderCode` | `string` | Sześć znaków, dla użytkownika i wsparcia |
+| `artifacts[]` | `{ code, title, mimeType, filename, url, expiresAt }` | Wszystkie pliki; `url` wygasa w `expiresAt` (30 dni) |
+
+## Plugin konfiguracyjny
+
+```ts
+plugins: [['@snap4id-sdk/app-embed', { cameraPermission, photosPermission, savePhotosPermission }], 'expo-iap'];
+```
+
+| Opcja | Zapisuje |
+| --- | --- |
+| `cameraPermission` | iOS `NSCameraUsageDescription`; Android `android.permission.CAMERA` |
+| `photosPermission` | iOS `NSPhotoLibraryUsageDescription` |
+| `savePhotosPermission` | iOS `NSPhotoLibraryAddUsageDescription` |
+
+Uprawnienia multimediów Androida (`READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`,
+`READ_MEDIA_VISUAL_USER_SELECTED` oraz starsze uprawnienia pamięci) pochodzą z własnego pluginu konfiguracyjnego
+`expo-media-library`, a nie z tego. Komponent tylko zapisuje zdjęcia: aby prosić wyłącznie o obrazy, należy
+skonfigurować także ten plugin, np. `['expo-media-library', { granularPermissions: ['photo'] }]`, i sprawdzić, czego
+polityka uprawnień do zdjęć i filmów Google Play wymaga od Państwa aplikacji.
+
+Zależności równorzędne (te, które wybiera `npx expo install` dla Expo SDK 58): `expo` ^58, `react-native` ^0.88,
+`react` ^19.3, `react-native-webview` ^14, `expo-iap` ^6.4 (opcjonalne: tylko dla `purchases: 'built-in'`),
+`expo-file-system`, `expo-media-library`, `expo-sharing`, `expo-constants` (wszystkie ^58). Buildy deweloperskie
+wymagają też `expo-dev-client`.
+
+## `./dev`
+
+Tylko buildy deweloperskie (importować za `__DEV__`).
+
+| Eksport | Opis |
+| --- | --- |
+| `createDevFakeStore(options?)` | `FakeStore` z natywnym oknem „Zakup testowy” (Buy / Pending / Fail / Cancel) i pamięcią w plikach. Opcje: `dialog`, `store`, `blocksRebuyUntilFinished` (domyślnie `true` na Androidzie, jak w Play) |
+| `alertPurchaseDialog` | To okno, jako `FakePurchaseDialog` |
+| `FakeStore` | `new FakeStore(dialog, store, clock?, newId?, options?)`: `dialog` = `{ choose(request): Promise<'succeed' \| 'pending' \| 'fail' \| 'cancel'> }`, `store` = `JsonStore` (np. `new FileJsonStorage()` z głównego punktu wejścia) |
+
+## `./testing`
+
+`FakeStore`, `MemoryJsonStore`, `MemoryFileStore`, `RecordingMedia`, `RecordingSender`, `ManualClock`,
+`ScriptedDialog`, `FakeHostBackend`, `OneShotDevHooks`, `createTestClient`. Zob. [testowy sklep](/pl/test/fake-store/).

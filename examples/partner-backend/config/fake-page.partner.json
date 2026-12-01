@@ -1,0 +1,10 @@
+{
+  "partner_id": "test-backend",
+  "apps": {
+    "ios": {
+      "bundle_id": "dev.snap4id.examples.partnerapp",
+      "product_ids": ["dev.snap4id.test.photo"]
+    }
+  },
+  "allowed_environments": ["test"]
+}

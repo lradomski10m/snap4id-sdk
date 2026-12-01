@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/host-to-page/consent.changed.schema.json",
+  "title": "host to page: consent.changed",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "consent": {
+      "type": "object",
+      "properties": {
+        "statistics": {
+          "type": "boolean"
+        },
+        "marketing": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "required": [
+    "consent"
+  ]
+}

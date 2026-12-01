@@ -1,0 +1,26 @@
+{
+  "name": "@snap4id-sdk/fake-snap4id-page",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fake Snap4ID page: the web side of the host bridge plus a small server, for testing hosts before embed mode exists",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/page/main.ts --bundle --format=esm --target=es2020 --outfile=dist/page.js",
+    "dev": "npm run build && tsx src/server/main.ts",
+    "start": "tsx src/server/main.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "npm run build && vitest run"
+  },
+  "dependencies": {
+    "@snap4id-sdk/embed-protocol": "^1.0.0",
+    "@snap4id-sdk/partner-api": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

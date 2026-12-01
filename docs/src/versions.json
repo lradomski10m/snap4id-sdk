@@ -1,0 +1,9 @@
+{
+  "protocol": "1.0",
+  "packages": {
+    "app-embed": "1.0.0",
+    "embed-protocol": "1.0.0",
+    "partner-api": "1.0.0",
+    "purchase-verifier": "1.0.0"
+  }
+}

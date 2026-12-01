@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/page-to-host/artifact.save.schema.json",
+  "title": "page to host: artifact.save",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "jobId",
+    "code"
+  ]
+}

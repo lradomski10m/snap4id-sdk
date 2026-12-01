@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/page-to-host/hello.schema.json",
+  "title": "page to host: hello",
+  "description": "Payload of the message `type`.",
+  "type": "object",
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^(\\d+)\\.(\\d+)$"
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "partnerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobId": {
+          "type": "string",
+          "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+        }
+      },
+      "required": [
+        "partnerId"
+      ]
+    },
+    "trustMode": {
+      "type": "string",
+      "enum": [
+        "verifier",
+        "backend"
+      ]
+    },
+    "productIds": {
+      "description": "The product the page sells, one store product id per store (from the partner embed config). The host answers with `price.result` (its store price for its own store), after its `hello`. A value of the wrong shape is ignored.",
+      "type": "object",
+      "properties": {
+        "ios": {
+          "type": "string",
+          "minLength": 1
+        },
+        "android": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "required": [
+    "protocolVersion",
+    "page"
+  ]
+}

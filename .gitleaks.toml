@@ -1,0 +1,21 @@
+# gitleaks configuration of the SDK (CI job `secrets`, and the export's secret scan). The default rules apply; the
+# allow-list names only public test material and values that look like secrets but are not.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public test material and secret-looking non-secrets"
+paths = [
+  # Published signing test vectors: throwaway keys, public by design, so any signing code can be checked against them.
+  '''(?:^|/)contracts/partner-(?:api-signing|webhook)-vectors\.json$''',
+  # The export stamp: SHA-256 hashes of the exported files.
+  '''(?:^|/)\.sdk-export\.json$''',
+  # A self-signed JWT test fixture (no real issuer) for the verifier's App Check header tests.
+  '''(?:^|/)packages/typescript/purchase-verifier/tests/http/cases\.ts$''',
+]
+regexes = [
+  # UUIDs (account tokens, payment refs, job ids in examples and tests).
+  '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
+  # Property access on a generated test key pair, not a literal key.
+  '''^key\d*\.privateKeyPem$''',
+]

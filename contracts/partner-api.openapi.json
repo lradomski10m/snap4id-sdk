@@ -1,0 +1,927 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Snap4ID Partner API",
+    "version": "1.0.0",
+    "description": "Server-to-server API for partners embedding Snap4ID in their app (host app embedding, contract v1). Every request except `GET /api/v1/partner/webhook-keys` is signed with Ed25519 (five headers, see `x-snap4id-request-signing`); failures answer `401 unauthorized`. A job is visible only to the partner that embedded it; anything else is `404 not_found`, exactly like a missing job. Errors are `{ \"error\": { \"code\": \"<code>\" } }`. 5XX answers are retryable with a fresh request id."
+  },
+  "servers": [
+    {
+      "url": "https://{host}",
+      "description": "Snap4ID environment host",
+      "variables": {
+        "host": {
+          "default": "snap4.id",
+          "description": "Production by default; use the host given at onboarding for any other environment"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "partner-api",
+      "description": "Partner backend ↔ Snap4ID (unlock, job status, webhook keys, job.paid)"
+    }
+  ],
+  "paths": {
+    "/api/v1/partner/jobs/{jobId}/unlock": {
+      "post": {
+        "operationId": "unlockJob",
+        "tags": [
+          "partner-api"
+        ],
+        "summary": "Unlock a job after a verified store purchase",
+        "description": "Marks the job `paid` for a store purchase bound to one of its `payment_ref`s. Checks, in order: signature (`401`) → body (`400 invalid_request`) → job ownership (`404 not_found`) → `payment_ref` issued for this job (`400 payment_ref_mismatch`) → `product_id` is one of the partner's products (`400 unknown_product`) → `environment` allowed in this deployment and consistent with `platform` (`400 environment_not_allowed`) → `transaction_id` never used for another job (`409 transaction_already_used`) → job not already paid by another transaction (`409 already_paid`: the transaction stays consumed and the partner refunds it) → job payable (`409 job_not_payable`). **Idempotent:** the same `(job, transaction_id)` again answers the same `200` body. `price` is optional and requires `price_source` (and vice versa). `receipt` is stored for audit only (≤ 65536 bytes of serialised JSON); request body ≤ 131072 bytes, `content-type: application/json`. Served during maintenance (kill switch exempt).",
+        "security": [
+          {
+            "partnerId": [],
+            "partnerKeyId": [],
+            "partnerTimestamp": [],
+            "partnerRequestId": [],
+            "partnerSignature": []
+          }
+        ],
+        "x-snap4id-kill-switch-exempt": true,
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Job id (`{zone}-{uuid}` or a legacy bare uuid). Unknown, malformed, unroutable and other partners' jobs all answer the same `404 not_found` (no existence oracle).",
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "description": "Job id (`{zone}-{uuid}` or a legacy bare uuid). Unknown, malformed, unroutable and other partners' jobs all answer the same `404 not_found` (no existence oracle)."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockRequest"
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+                    "platform": "ios",
+                    "product_id": "com.example.photo.passport",
+                    "transaction_id": "2000000812345678",
+                    "environment": "production",
+                    "price": {
+                      "amount_minor": 1999,
+                      "currency": "PLN"
+                    },
+                    "price_source": "store"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "job_id": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+                      "status": "paid",
+                      "order_code": "7K3M9Q"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`, `payment_ref_mismatch`, `unknown_product`, `environment_not_allowed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "invalid_request",
+                            "payment_ref_mismatch",
+                            "unknown_product",
+                            "environment_not_allowed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "invalid_request": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request"
+                      }
+                    }
+                  },
+                  "payment_ref_mismatch": {
+                    "value": {
+                      "error": {
+                        "code": "payment_ref_mismatch"
+                      }
+                    }
+                  },
+                  "unknown_product": {
+                    "value": {
+                      "error": {
+                        "code": "unknown_product"
+                      }
+                    }
+                  },
+                  "environment_not_allowed": {
+                    "value": {
+                      "error": {
+                        "code": "environment_not_allowed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "unauthorized"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "not_found"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "code": "not_found"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`transaction_already_used`, `already_paid`, `job_not_payable`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "transaction_already_used",
+                            "already_paid",
+                            "job_not_payable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "transaction_already_used": {
+                    "value": {
+                      "error": {
+                        "code": "transaction_already_used"
+                      }
+                    }
+                  },
+                  "already_paid": {
+                    "value": {
+                      "error": {
+                        "code": "already_paid"
+                      }
+                    }
+                  },
+                  "job_not_payable": {
+                    "value": {
+                      "error": {
+                        "code": "job_not_payable"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Retryable server error (body not part of the contract). Retry with a fresh `x-request-id`; the unlock resumes where it stopped."
+          }
+        }
+      }
+    },
+    "/api/v1/partner/jobs/{jobId}": {
+      "get": {
+        "operationId": "getJob",
+        "tags": [
+          "partner-api"
+        ],
+        "summary": "Job status and, once paid, its deliverable files",
+        "description": "Status of one of the partner's jobs (crash recovery without the WebView). `artifacts` is present only when `paid` is true: the deliverables in metadata order, titles in the partner's locale, each `url` the job's existing signed link (stable across calls, never re-signed) valid until `expires_at` (the job's retention end) — copy the files before then. Served during maintenance (kill switch exempt).",
+        "security": [
+          {
+            "partnerId": [],
+            "partnerKeyId": [],
+            "partnerTimestamp": [],
+            "partnerRequestId": [],
+            "partnerSignature": []
+          }
+        ],
+        "x-snap4id-kill-switch-exempt": true,
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "description": "Job id (`{zone}-{uuid}` or a legacy bare uuid). Unknown, malformed, unroutable and other partners' jobs all answer the same `404 not_found` (no existence oracle).",
+            "schema": {
+              "type": "string",
+              "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "description": "Job id (`{zone}-{uuid}` or a legacy bare uuid). Unknown, malformed, unroutable and other partners' jobs all answer the same `404 not_found` (no existence oracle)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerJob"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "unauthorized"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "not_found"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "description": "Embed / Partner API error"
+                },
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "error": {
+                        "code": "not_found"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Retryable server error (body not part of the contract). Retry with a fresh `x-request-id` (also: a paid job whose links are not ready yet)."
+          }
+        }
+      }
+    },
+    "/api/v1/partner/webhook-keys": {
+      "get": {
+        "operationId": "getWebhookKeys",
+        "tags": [
+          "partner-api"
+        ],
+        "summary": "Snap4ID public keys that sign `job.paid` webhooks",
+        "description": "Public halves of Snap4ID's webhook signing keys; look up `x-snap4id-key-id` here. Unsigned and public (cacheable). A new key is published at least 7 days before it signs. Served during maintenance (kill switch exempt).",
+        "security": [],
+        "x-snap4id-kill-switch-exempt": true,
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "public, max-age=3600"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookKeys"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Retryable server error (body not part of the contract)."
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "job.paid": {
+      "post": {
+        "operationId": "jobPaidWebhook",
+        "tags": [
+          "partner-api"
+        ],
+        "summary": "A job was paid (sent to your webhook URL)",
+        "description": "Sent once per job (at-least-once delivery) after the unlock. Verify: look up `x-snap4id-key-id` in `GET /api/v1/partner/webhook-keys`, check |now − `x-timestamp`| ≤ 300000 ms, verify `x-signature` over the canonical string built from the raw body (see `x-snap4id-webhook-signing`), then dedupe by `event_id`. Retried with exponential backoff for up to 259200000 ms after `paid_at` (fresh timestamp/signature per attempt, same body). A failing webhook never affects the job.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "x-snap4id-key-id",
+            "in": "header",
+            "required": true,
+            "description": "Snap4ID signing key id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$",
+              "description": "Snap4ID signing key id"
+            }
+          },
+          {
+            "name": "x-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "Unix epoch milliseconds of this attempt",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,16}$",
+              "description": "Unix epoch milliseconds of this attempt"
+            }
+          },
+          {
+            "name": "x-signature",
+            "in": "header",
+            "required": true,
+            "description": "Standard padded base64 Ed25519 signature over the canonical string",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]{86}==$",
+              "description": "Standard padded base64 Ed25519 signature over the canonical string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobPaidEvent"
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "event_id": "3b494732-257b-5290-bd93-33a64be78a6f",
+                    "type": "job.paid",
+                    "job_id": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+                    "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+                    "order_code": "7K3M9Q",
+                    "paid_at": "2026-11-24T12:00:00.000Z"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "410": {
+            "description": "Gone: stops retries for this event (it is dropped)."
+          },
+          "2XX": {
+            "description": "Delivered (any 2xx); response body is discarded."
+          },
+          "default": {
+            "description": "Any other status, timeout or connection failure: retried for the full delivery window."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UnlockRequest": {
+        "type": "object",
+        "properties": {
+          "payment_ref": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "payment_ref bound into the store purchase"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android",
+              "test"
+            ]
+          },
+          "product_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Store product id"
+          },
+          "transaction_id": {
+            "type": "string",
+            "pattern": "^[\\x20-\\x7e]{1,128}$",
+            "description": "Store transaction / order id (1..128 printable)"
+          },
+          "original_transaction_id": {
+            "type": "string",
+            "pattern": "^[\\x20-\\x7e]{1,128}$"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "production",
+              "sandbox",
+              "xcode",
+              "test"
+            ]
+          },
+          "price": {
+            "type": "object",
+            "properties": {
+              "amount_minor": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Amount in minor units (e.g. grosze)"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "description": "ISO 4217, upper case (e.g. PLN)"
+              }
+            },
+            "required": [
+              "amount_minor",
+              "currency"
+            ],
+            "additionalProperties": false,
+            "description": "Store price (optional)"
+          },
+          "price_source": {
+            "type": "string",
+            "enum": [
+              "store",
+              "host"
+            ],
+            "description": "Required with price"
+          },
+          "receipt": {
+            "description": "Raw store receipt, audit only (≤ 64 KiB serialised)"
+          }
+        },
+        "required": [
+          "payment_ref",
+          "platform",
+          "product_id",
+          "transaction_id",
+          "environment"
+        ],
+        "additionalProperties": false,
+        "description": "Partner API unlock request",
+        "dependentRequired": {
+          "price": [
+            "price_source"
+          ],
+          "price_source": [
+            "price"
+          ]
+        }
+      },
+      "UnlockResponse": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "status": {
+            "type": "string",
+            "const": "paid"
+          },
+          "order_code": {
+            "type": "string",
+            "pattern": "^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$"
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "order_code"
+        ],
+        "description": "Partner API unlock response"
+      },
+      "PartnerJob": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "status": {
+            "type": "string",
+            "description": "Job status"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "order_code": {
+            "type": "string",
+            "pattern": "^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Artifact code"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Title in the partner's locale (en-us fallback)"
+                },
+                "mime_type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "filename": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "snap4id-{order_code}-{code}{extension}"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "The job's existing signed link"
+                },
+                "expires_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The job's expires_at (files gone after)"
+                }
+              },
+              "required": [
+                "code",
+                "title",
+                "mime_type",
+                "filename",
+                "url",
+                "expires_at"
+              ],
+              "description": "Deliverable artifact link"
+            }
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "paid",
+          "order_code"
+        ],
+        "description": "Partner API job status",
+        "if": {
+          "properties": {
+            "paid": {
+              "const": false
+            }
+          },
+          "required": [
+            "paid"
+          ]
+        },
+        "then": {
+          "not": {
+            "required": [
+              "artifacts"
+            ]
+          }
+        }
+      },
+      "WebhookKeys": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key_id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$"
+                },
+                "alg": {
+                  "type": "string",
+                  "const": "ed25519"
+                },
+                "public_key_pem": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key_id",
+                "alg",
+                "public_key_pem"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "description": "Snap4ID webhook signing public keys"
+      },
+      "JobPaidEvent": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "description": "UUID v5 of the job id (dedupe key)"
+          },
+          "type": {
+            "type": "string",
+            "const": "job.paid"
+          },
+          "job_id": {
+            "type": "string",
+            "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+          },
+          "payment_ref": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            "description": "payment_ref of the unlocking purchase"
+          },
+          "order_code": {
+            "type": "string",
+            "pattern": "^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$"
+          },
+          "paid_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
+            "description": "Unlock time (ISO 8601)"
+          }
+        },
+        "required": [
+          "event_id",
+          "type",
+          "job_id",
+          "payment_ref",
+          "order_code",
+          "paid_at"
+        ],
+        "additionalProperties": false,
+        "description": "job.paid webhook payload. Serialised once (compact JSON, keys in this order) and sent byte-identical on every attempt; verify the signature over the raw received bytes."
+      }
+    },
+    "securitySchemes": {
+      "partnerId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-partner-id",
+        "description": "Your `partner_id`."
+      },
+      "partnerKeyId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-key-id",
+        "description": "Id of one of your registered, active Ed25519 keys (rotation: register a new key, switch, revoke the old one)."
+      },
+      "partnerTimestamp": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-timestamp",
+        "description": "Unix epoch milliseconds (decimal digits); accepted within ±300000 ms."
+      },
+      "partnerRequestId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-request-id",
+        "description": "UUID v4, fresh per request (also per retry); a repeat within 600000 ms is rejected."
+      },
+      "partnerSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-signature",
+        "description": "Standard padded base64 of the 64-byte Ed25519 signature over the canonical request (see `x-snap4id-request-signing`)."
+      }
+    }
+  },
+  "x-snap4id-request-signing": {
+    "algorithm": "ed25519",
+    "signature_encoding": "base64 (standard, padded)",
+    "signature_header": "x-signature",
+    "headers": [
+      "x-partner-id",
+      "x-key-id",
+      "x-timestamp",
+      "x-request-id",
+      "x-signature"
+    ],
+    "canonical_fields": [
+      "partner_id (x-partner-id)",
+      "key_id (x-key-id)",
+      "METHOD (upper case)",
+      "path (request target up to the first \"?\", not normalised)",
+      "timestamp (x-timestamp, verbatim)",
+      "request_id (x-request-id, verbatim)",
+      "body_sha256 (lower-case hex SHA-256 of the raw body bytes; empty body: SHA-256 of \"\")"
+    ],
+    "canonical_separator": "\\n (LF), UTF-8, no trailing newline",
+    "body_hash": "sha256 hex (lower case)",
+    "request_id_pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+    "timestamp_pattern": "^\\d{1,16}$",
+    "max_skew_ms": 300000,
+    "nonce_ttl_ms": 600000,
+    "body_limit_bytes": 131072,
+    "unsigned_routes": [
+      "GET /api/v1/partner/webhook-keys"
+    ],
+    "failure": "401 { \"error\": { \"code\": \"unauthorized\" } } (reason only in Snap4ID logs)",
+    "vectors": "services/job-processor/tests/fixtures/partner-api-signing-vectors.json"
+  },
+  "x-snap4id-webhook-signing": {
+    "algorithm": "ed25519",
+    "signature_encoding": "base64 (standard, padded)",
+    "headers": [
+      "x-snap4id-key-id",
+      "x-timestamp",
+      "x-signature"
+    ],
+    "canonical_fields": [
+      "key_id (x-snap4id-key-id)",
+      "timestamp (x-timestamp, verbatim)",
+      "body_sha256 (lower-case hex SHA-256 of the raw body bytes)"
+    ],
+    "canonical_separator": "\\n (LF), UTF-8, no trailing newline",
+    "body_hash": "sha256 hex (lower case)",
+    "event_type": "job.paid",
+    "max_skew_ms": 300000,
+    "delivery_window_ms": 259200000,
+    "stop_status": 410,
+    "keys": "GET /api/v1/partner/webhook-keys",
+    "vectors": "services/job-processor/tests/fixtures/partner-webhook-vectors.json"
+  }
+}

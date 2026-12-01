@@ -1,0 +1,90 @@
+# One purchase end to end against the fake Snap4ID page, with the development fake store: Get your photo -> the page's
+# Create job, Process, Request purchase -> "Test purchase" alert, Buy -> Complete -> Back to app -> the order in
+# My photos, its files stored. Run by scripts/e2e-fake-page.sh, which sets DEV_URL (the dev client link to its Metro).
+# The page's controls are found by their labels (tools/fake-snap4id-page/README.md, "Controls"); the app's by testID.
+appId: dev.snap4id.examples.partnerapp
+name: fake-page-purchase
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+# Android: a link sent before the dev launcher screen is up is dropped, so wait for it first (iOS may not show it).
+- extendedWaitUntil:
+    visible: 'Development Build'
+    timeout: 20000
+    optional: true
+- openLink: ${DEV_URL}
+- tapOn:
+    text: 'Open'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: get-photo
+    timeout: 180000
+- assertVisible:
+    id: photos-empty
+# A tap right after the first render can be lost: settle first, and tap again if Home is still showing.
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: get-photo
+- extendedWaitUntil:
+    visible:
+      id: snap4id-flow
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: get-photo
+    commands:
+      - tapOn:
+          id: get-photo
+- extendedWaitUntil:
+    visible: 'Create job'
+    timeout: 60000
+# The page named its product; the component answered with the fake store's price (no product ids in the app).
+- extendedWaitUntil:
+    visible: 'Price: \$4\.99'
+    timeout: 30000
+- tapOn: 'Create job'
+- extendedWaitUntil:
+    visible: 'Job created'
+    timeout: 30000
+- tapOn: 'Process'
+- extendedWaitUntil:
+    visible: 'Processed'
+    timeout: 30000
+- tapOn: 'Request purchase'
+- extendedWaitUntil:
+    visible: 'Test purchase'
+    timeout: 60000
+- tapOn: 'Buy'
+- extendedWaitUntil:
+    visible: 'Paid. Tap Complete'
+    timeout: 60000
+- tapOn: 'Complete'
+# The page is taller than a phone screen: Back to app is below the fold.
+- scrollUntilVisible:
+    element: 'Back to app'
+    direction: DOWN
+    timeout: 30000
+- tapOn: 'Back to app'
+- extendedWaitUntil:
+    visible:
+      id: photos-list
+    timeout: 60000
+- tapOn:
+    id: 'photo-row-.*'
+- extendedWaitUntil:
+    visible:
+      id: 'tile-image-.*'
+    timeout: 30000
+- assertVisible:
+    id: photo-order-code
+# The print sheet PDF is the last tile, below the fold.
+- scrollUntilVisible:
+    element:
+      id: 'tile-pdf-.*'
+    direction: DOWN
+    timeout: 20000
