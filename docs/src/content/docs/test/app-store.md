@@ -34,7 +34,7 @@ environment `xcode`; the sheet's confirmation reads **[Environment: Xcode]**.
 
 Expo and React Native: `expo prebuild` regenerates the Xcode project and its scheme, so a file selected by hand is lost
 on the next prebuild. Add it to the scheme with a small config plugin, development builds only. The SDK's partner-app
-example has one, a StoreKit file and a script that prepares the run (`examples/partner-app/README.md`, "Real purchase
+example has one, a StoreKit file and a script that prepares the run ([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md), "Real purchase
 sheet").
 
 Xcode receipts are refused by production (`environment_not_allowed`), so use this against the

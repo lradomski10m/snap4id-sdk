@@ -131,7 +131,7 @@ has a stable id for UI tests (Maestro, Detox, XCUITest); the list, the environme
 `tools/fake-snap4id-page/README.md`.
 
 A complete app that runs against this page, with a Maestro UI test of the whole flow, is the SDK's
-`examples/partner-app`: its README (`examples/partner-app/README.md`) has the commands.
+[`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app): its README ([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md)) has the commands.
 
 :::tip[Next step]
 Real purchases: [App Store](/test/app-store/) and [Google Play](/test/google-play/).

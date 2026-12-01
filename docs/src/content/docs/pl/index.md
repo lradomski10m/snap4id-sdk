@@ -2,7 +2,7 @@
 title: Czym jest osadzanie Snap4ID?
 description: Przechwytywanie, przetwarzanie i dostarczanie zdjęć do dokumentów Snap4ID wewnątrz Państwa aplikacji mobilnej, z płatnością przez sklep z aplikacjami.
 documents: [app-embed, embed-protocol, partner-api, purchase-verifier]
-sourceHash: '78ab1e5a5483'
+sourceHash: 'be8473c9d904'
 sidebar:
   label: Czym jest osadzanie Snap4ID?
 ---
@@ -68,6 +68,8 @@ dowolnej aplikacji natywnej (iOS, Android, Flutter) posługujący się protokoł
 | `@snap4id-sdk/embed-protocol` | wszędzie | kontrakt mostka: typy, schematy JSON, skrypt pośredniczący (shim) |
 | `@snap4id-sdk/partner-api` | backendzie Node | podpisany klient Partner API, weryfikator webhooka `job.paid` |
 | `@snap4id-sdk/purchase-verifier` | backendzie Node | weryfikacja potwierdzeń App Store / Google Play, gotowy serwer weryfikatora |
+
+Cały kod źródłowy SDK (pakiety, przykłady i ta dokumentacja) znajduje się w publicznym repozytorium GitHub [lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk).
 
 Nowe pojęcia? Zob. [słowniczek](/pl/overview/glossary/). Korzystają Państwo z agenta programistycznego? Proszę
 wskazać mu [`/llms.txt`](/llms.txt) i [kontekst dla agentów](/pl/reference/agent-context/).

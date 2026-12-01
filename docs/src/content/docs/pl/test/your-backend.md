@@ -2,7 +2,7 @@
 title: Testy backendu
 description: Podpisane dane testowe dla odbiorców webhooków i wywołań Partner API, testowe potwierdzenia oraz tryb backend testowej strony Snap4ID.
 documents: [partner-api, purchase-verifier, embed-protocol]
-sourceHash: '7c6dee93b368'
+sourceHash: 'c9b78e00ba81'
 sidebar:
   label: Państwa backend
   order: 4
@@ -23,7 +23,7 @@ Gdy zakupy sprawdzają Państwo: we [własnym backendzie](/pl/set-up-payments/yo
   Partner API strony (adres bazowy `http://127.0.0.1:8090`, podpis testowym kluczem partnera, który strona zapisuje w
   `.local/test-keys/partner.ed25519.private.pem` w kopii repozytorium SDK, identyfikator klucza w
   `.local/test-keys/key-ids.json`), a strona wysyła podpisane webhooki `job.paid` na `FAKE_SNAP4ID_WEBHOOK_URL`.
-  `examples/partner-backend` z SDK działa w ten sposób od razu (zob. jego README).
+  [`examples/partner-backend`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-backend) z SDK działa w ten sposób od razu (zob. jego README).
 
 Przypadki warte testu: udane odblokowanie, powtórzone odblokowanie (idempotentne, ta sama odpowiedź), `already_paid`
 zapisane jako zwrot, błąd ponawialny pozostawiający zakup jako oczekujący oraz jego późniejsze odblokowanie przez

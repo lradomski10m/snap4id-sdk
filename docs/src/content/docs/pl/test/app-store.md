@@ -2,7 +2,7 @@
 title: Testy zakupów w App Store
 description: Pliki konfiguracji StoreKit w Xcode, konta sandbox Apple i TestFlight oraz okno sandbox dla produkcji i App Review.
 documents: [app-embed, purchase-verifier]
-sourceHash: 'ac7d3722a42c'
+sourceHash: '91703678a585'
 sidebar:
   label: App Store
   order: 2
@@ -36,7 +36,7 @@ działa na symulatorze. Każda transakcja jest podpisana lokalnym certyfikatem X
 Expo i React Native: `expo prebuild` generuje projekt Xcode i jego schemat od nowa, więc plik wybrany ręcznie znika
 przy następnym prebuildzie. Należy dodać go do schematu małym pluginem konfiguracji, tylko w buildach deweloperskich.
 Przykład partner-app w SDK ma taki plugin, plik StoreKit i skrypt przygotowujący uruchomienie
-(`examples/partner-app/README.md`, „Real purchase sheet”).
+([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md), „Real purchase sheet”).
 
 Potwierdzenia z Xcode są odrzucane przez produkcję (`environment_not_allowed`), dlatego używa się ich z
 [testową stroną Snap4ID](/pl/test/fake-store/#testowa-strona-snap4id) (jej partnerzy sprzedają

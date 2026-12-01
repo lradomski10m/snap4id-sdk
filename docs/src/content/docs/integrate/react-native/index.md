@@ -11,6 +11,8 @@ With React Native, `@snap4id-sdk/app-embed` is the whole host side: it opens the
 page's scripts, answers every message, runs the store purchase, finishes it after the unlock, delivers the files and
 recovers after a kill. You write a client config and one screen.
 
+All SDK source code (packages, examples and these docs) is in the public GitHub repository [lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk).
+
 ## Before you start
 
 - Your **partner id** from Snap4ID onboarding, and one **consumable** in-app purchase product in each store whose id
@@ -129,8 +131,8 @@ What `onCompleted` receives and how to show, save and share the stored files:
 
 Run it on a simulator against the SDK's fake Snap4ID page with the fake store, no Snap4ID or store account needed:
 [fake store](/test/fake-store/) (two small dev-only additions to `src/snap4id.ts`, then `npm run fake-page` in the SDK
-checkout). A complete, copyable app is in the SDK repository under `examples/partner-app`; its README
-(`examples/partner-app/README.md`) shows how to run it and test it locally.
+checkout). A complete, copyable app is in the SDK repository under [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app); its README
+([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md)) shows how to run it and test it locally.
 
 Already have store code (or RevenueCat)? Use [your own store code](/integrate/react-native/own-store/) instead of
 `'built-in'`. All options: [component details](/integrate/react-native/details/) and the

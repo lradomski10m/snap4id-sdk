@@ -143,7 +143,7 @@ await snap4id.files.share(jobId, photo.code); // the system share sheet
 
 `client.files` uses the stored copy, or a temporary copy of the job's last link when none was stored. Failures
 throw; inside the flow the component reports them as `save_failed` / `share_failed`. A complete "My photos" screen
-is in the SDK repository: `examples/partner-app/src/photos.ts`.
+is in the SDK repository: [`examples/partner-app/src/photos.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/photos.ts).
 
 ## Any native app: download from the URLs
 
