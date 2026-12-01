@@ -6,6 +6,7 @@ export const sidebar = (openAPISidebarGroups) => [
     translations: { pl: 'Przegląd' },
     items: [
       { label: 'What is Snap4ID embedding?', translations: { pl: 'Czym jest osadzanie Snap4ID?' }, slug: 'index' },
+      'try-it',
       'overview/glossary',
     ],
   },
@@ -57,7 +58,11 @@ export const sidebar = (openAPISidebarGroups) => [
     translations: { pl: 'Testy' },
     items: ['test/fake-store', 'test/app-store', 'test/google-play', 'test/your-backend'],
   },
-  { label: 'Go live', translations: { pl: 'Uruchomienie' }, items: ['go-live/checklist', 'go-live/responsibilities'] },
+  {
+    label: 'Go live',
+    translations: { pl: 'Uruchomienie' },
+    items: ['go-live/onboarding', 'go-live/checklist', 'go-live/responsibilities'],
+  },
   {
     label: 'Reference',
     translations: { pl: 'Dokumentacja techniczna' },

@@ -8,7 +8,7 @@
     {
       "name": "snap4id",
       "source": "./agent-context",
-      "description": "Skills to integrate the Snap4ID embed, verify store receipts in your backend and debug a stuck purchase"
+      "description": "Skills to try the Snap4ID example locally, integrate the embed, verify store receipts in your backend and debug a stuck purchase"
     }
   ]
 }

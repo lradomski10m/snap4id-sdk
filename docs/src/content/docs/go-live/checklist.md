@@ -9,6 +9,8 @@ sidebar:
 
 ## Onboarding with Snap4ID
 
+How to start, what you send and what you get back: [get your partner id](/go-live/onboarding/).
+
 | # | You | Snap4ID |
 | --- | --- | --- |
 | 1 | Sign the partner agreement; say which documents and locales you need | creates your **partner id** and partner configuration (locale, document, default theme, done screen) |

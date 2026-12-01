@@ -2,13 +2,15 @@
 title: Lista kontrolna wdrożenia i uruchomienia
 description: Wszystko od pierwszej rozmowy ze Snap4ID do wydania aplikacji w sklepach, po kolei.
 documents: [app-embed, embed-protocol, partner-api]
-sourceHash: 'd8282193bfc2'
+sourceHash: '1f88ac0333fd'
 sidebar:
   label: Lista kontrolna uruchomienia
   order: 1
 ---
 
 ## Wdrożenie ze Snap4ID
+
+Jak zacząć, co przekazać i co Państwo otrzymają: [identyfikator partnera](/pl/go-live/onboarding/).
 
 | # | Państwo | Snap4ID |
 | --- | --- | --- |

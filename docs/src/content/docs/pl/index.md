@@ -2,10 +2,18 @@
 title: Czym jest osadzanie Snap4ID?
 description: Przechwytywanie, przetwarzanie i dostarczanie zdjęć do dokumentów Snap4ID wewnątrz Państwa aplikacji mobilnej, z płatnością przez sklep z aplikacjami.
 documents: [app-embed, embed-protocol, partner-api, purchase-verifier]
-sourceHash: 'be8473c9d904'
+sourceHash: '66598aad7a9a'
 sidebar:
   label: Czym jest osadzanie Snap4ID?
 ---
+
+:::tip[Na początek]
+- **Wypróbowanie od razu, bez konta:** [przykładowa aplikacja](/pl/try-it/) na Państwa komputerze (symulator iOS
+  lub emulator Androida) z testową stroną Snap4ID i testowym sklepem. Bez zakupów.
+- **Uruchomienie produkcyjne:** [identyfikator partnera](/pl/go-live/onboarding/) od Snap4ID, potem integracja z
+  `https://snap4.id`.
+- **Korzystają Państwo z agenta AI do programowania?** [Instalacja umiejętności Snap4ID](/pl/reference/agent-context/#instalacja-umiejętności).
+:::
 
 Snap4ID zamienia selfie w zdjęcie do dowodu osobistego lub paszportu spełniające wymagania (najpierw dokumenty
 polskie: język `pl`, ceny w PLN). Dzięki osadzaniu cały proces Snap4ID działa **wewnątrz Państwa aplikacji**:

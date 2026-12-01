@@ -15,7 +15,8 @@ which does all of it; other native apps (iOS, Android, Flutter) implement the br
 Every page below also exists in Polish under `/pl/` (for example `/pl/how-it-works/flow/`), for Polish-speaking
 partners; the Partner API reference is English only. Code, identifiers and message names are the same in both.
 
-- Decide: `/choose-your-setup/` (embed path × who checks the purchase). Flow and rules: `/how-it-works/flow/`,
+- Start: `/try-it/` (the example app on a simulator against the fake page, no account), `/go-live/onboarding/`
+  (getting a partner id). Decide: `/choose-your-setup/` (embed path × who checks the purchase). Flow and rules: `/how-it-works/flow/`,
   `/how-it-works/payments-and-trust/`, `/how-it-works/receiving-files/` (what the app gets after payment and how to
   store, show, save and share it), `/how-it-works/delivery-and-recovery/`, `/how-it-works/privacy-and-consent/`.
 - Integrate: `/integrate/react-native/` (quickstart), `/integrate/react-native/own-store/`,

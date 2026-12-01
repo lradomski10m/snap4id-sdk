@@ -6,6 +6,13 @@ sidebar:
   label: What is Snap4ID embedding?
 ---
 
+:::tip[Start here]
+- **Try it now, no account:** [run the example app](/try-it/) on your machine (iOS simulator or Android emulator)
+  against a fake Snap4ID page and a fake store. No purchases.
+- **Go live:** [get your partner id](/go-live/onboarding/) from Snap4ID, then integrate against `https://snap4.id`.
+- **Using an AI coding agent?** [Install the Snap4ID skills](/reference/agent-context/#install-the-skills).
+:::
+
 Snap4ID turns a selfie into a compliant ID or passport photo (Polish documents first: `pl` locale, PLN prices). With
 embedding, the whole Snap4ID flow runs **inside your app**: your app shows the Snap4ID page in a WebView, the user
 pays you through the App Store or Google Play, and the finished files come back to your app.
