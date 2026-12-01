@@ -2,7 +2,7 @@
 title: Testy bez konta w sklepie
 description: Testy jednostkowe z atrapami w pamięci, potem uruchomienia w symulatorze z testowym sklepem na testowej stronie Snap4ID z SDK.
 documents: [app-embed, embed-protocol]
-sourceHash: 'b143383d1dc3'
+sourceHash: '8f58233e2921'
 sidebar:
   label: Testowy sklep
   order: 1
@@ -135,8 +135,8 @@ odzyskiwania): należy zamknąć oba (w testach UI: zamykać je po każdym uruch
 strony ma stały identyfikator na potrzeby testów UI (Maestro, Detox, XCUITest); lista, zmienne środowiskowe i
 endpointy znajdują się w `tools/fake-snap4id-page/README.md`.
 
-Kompletna aplikacja działająca z tą stroną, z testem UI całego przebiegu w Maestro, to `examples/partner-app` w SDK:
-polecenia są w jej README (`examples/partner-app/README.md`).
+Kompletna aplikacja działająca z tą stroną, z testem UI całego przebiegu w Maestro, to [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app) w SDK:
+polecenia są w jej README ([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md)).
 
 :::tip[Następny krok]
 Prawdziwe zakupy: [App Store](/pl/test/app-store/) i [Google Play](/pl/test/google-play/).

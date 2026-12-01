@@ -25,7 +25,7 @@ Your app is set up exactly as when Snap4ID checks (no `onVerifyPurchase`; a nati
 
 ## Run it
 
-The server is in the SDK repository under `examples/purchase-verifier-self-host` (`package.json`, `server.mjs`,
+The server is in the SDK repository under [`examples/purchase-verifier-self-host`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/purchase-verifier-self-host) (`package.json`, `server.mjs`,
 `Dockerfile`), built on `createReceiptHandler` from `@snap4id-sdk/purchase-verifier`. Node 22:
 
 ```sh

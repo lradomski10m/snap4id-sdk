@@ -21,7 +21,7 @@ For when you check purchases: in [your own backend](/set-up-payments/your-backen
   `test-backend`: your app sends receipts to your backend, your backend unlocks through the page's Partner API
   (base URL `http://127.0.0.1:8090`, signed with the test partner key the page writes to
   `.local/test-keys/partner.ed25519.private.pem` in the SDK checkout, key id in `.local/test-keys/key-ids.json`), and
-  the page sends signed `job.paid` webhooks to `FAKE_SNAP4ID_WEBHOOK_URL`. The SDK's `examples/partner-backend` runs
+  the page sends signed `job.paid` webhooks to `FAKE_SNAP4ID_WEBHOOK_URL`. The SDK's [`examples/partner-backend`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-backend) runs
   this way out of the box (its README).
 
 Cases worth a test: unlock success, a repeated unlock (idempotent, same answer), `already_paid` recorded as a refund,

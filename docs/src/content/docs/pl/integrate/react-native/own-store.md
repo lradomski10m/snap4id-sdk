@@ -2,7 +2,7 @@
 title: Własny kod sklepu
 description: Zakup w sklepie realizowany własnym kodem aplikacji, z zachowaniem potwierdzenia po odblokowaniu i odzyskiwania.
 documents: [app-embed]
-sourceHash: '8b61abc9ed3b'
+sourceHash: 'efc4912f0273'
 sidebar:
   label: Własny kod sklepu
   order: 2
@@ -71,7 +71,7 @@ zlecenia przez Snap4ID i ponownie po każdym uruchomieniu, dopóki nie zakończy
 Potwierdzenie po odblokowaniu wymaga, aby transakcja pozostała niezakończona do `onConfirmPurchase`. Biblioteki, które
 same kończą transakcje (domyślnie RevenueCat), to psują: RevenueCat należy uruchomić w **trybie obserwatora** albo
 użyć wbudowanego sklepu. Działająca implementacja z `expo-iap` jest w repozytorium SDK:
-`examples/partner-app/src/app-purchases.ts`.
+[`examples/partner-app/src/app-purchases.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/app-purchases.ts).
 
 :::tip[Następny krok]
 [Szczegóły komponentu](/pl/integrate/react-native/details/): polityka originów, Android, pliki i użytkownicy.

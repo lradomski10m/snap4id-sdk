@@ -2,7 +2,7 @@
 title: Odbiór plików
 description: Co aplikacja otrzymuje po płatności, kiedy i na jak długo - job.completed, onCompleted i pomocnik pobierania, Partner API i webhook job.paid - oraz jak pliki przechowywać, pokazywać, zapisywać i udostępniać.
 documents: [app-embed, embed-protocol, partner-api]
-sourceHash: 'c0c47744bd9e'
+sourceHash: '175492d1e4c3'
 sidebar:
   label: Odbiór plików
   order: 3
@@ -149,7 +149,7 @@ await snap4id.files.share(jobId, photo.code); // the system share sheet
 
 `client.files` używa zapisanej kopii, a gdy jej nie ma, tymczasowej kopii z ostatniego linku zlecenia. Błędy są
 zgłaszane jako wyjątki; w trakcie procesu komponent raportuje je jako `save_failed` / `share_failed`. Kompletny ekran
-„Moje zdjęcia” jest w repozytorium SDK: `examples/partner-app/src/photos.ts`.
+„Moje zdjęcia” jest w repozytorium SDK: [`examples/partner-app/src/photos.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/photos.ts).
 
 ## Dowolna aplikacja natywna: pobranie z adresów
 

@@ -69,7 +69,7 @@ job, and again after every start until it resolves: make it idempotent.
 
 Confirm-after-unlock needs the transaction to stay unfinished until `onConfirmPurchase`. Libraries that finish
 transactions on their own (RevenueCat by default) break that: run RevenueCat in **observer mode**, or use the built-in
-store. A working `expo-iap` implementation is in the SDK repository: `examples/partner-app/src/app-purchases.ts`.
+store. A working `expo-iap` implementation is in the SDK repository: [`examples/partner-app/src/app-purchases.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/app-purchases.ts).
 
 :::tip[Next step]
 [Component details](/integrate/react-native/details/): origin policy, Android, files and users.

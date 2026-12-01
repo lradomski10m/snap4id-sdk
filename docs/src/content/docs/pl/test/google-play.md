@@ -2,7 +2,7 @@
 title: Testy zakupów w Google Play
 description: Ścieżki testów wewnętrznych, testerzy licencji i konta testowe dla zakupów Play Billing w Snap4ID.
 documents: [app-embed, purchase-verifier]
-sourceHash: '5ff2e400db86'
+sourceHash: '1e72773fe6fb'
 sidebar:
   label: Google Play
   order: 3
@@ -18,7 +18,7 @@ telefonie.
    aktywny.
 2. **Ścieżka.** Przesłać build wydaniowy (`.aab` podpisany kluczem przesyłania) na ścieżkę **testów wewnętrznych** i
    dodać do niej konta testerów; testerzy instalują aplikację z linku zaproszenia. Expo: `expo prebuild`, potem
-   `./gradlew :app:bundleRelease` w `android/`; pełne polecenia są w `examples/partner-app/README.md` w SDK
+   `./gradlew :app:bundleRelease` w `android/`; pełne polecenia są w [`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md) w SDK
    („Google Play internal testing”).
 3. **Testerzy licencji.** Ustawienia → Testowanie licencji: dodać te same konta. Ich zakupy korzystają z testowych
    metod płatności („Test card, always approves”, „…declines”, „Slow test card” dla zakupu oczekującego) i nigdy nie

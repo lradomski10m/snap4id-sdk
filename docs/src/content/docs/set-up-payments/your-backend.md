@@ -102,7 +102,7 @@ export async function handlePurchase({ jobId, paymentRef, receipt, price }) {
 `partnerConfig` holds your store details (bundle id / package name, product ids, Play licensing public key, accepted
 environments) in the [partner configuration format](/reference/purchase-verifier/#partner-configuration); validate it
 at start-up with `PartnerConfigSchema`. A complete backend with a state file, recovery and the webhook is in the SDK
-repository: `examples/partner-backend`.
+repository: [`examples/partner-backend`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-backend).
 
 ## Errors to handle
 

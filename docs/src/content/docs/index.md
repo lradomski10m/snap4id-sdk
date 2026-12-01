@@ -65,6 +65,8 @@ native app (iOS, Android, Flutter) speaking the bridge protocol. See [choose you
 | `@snap4id-sdk/partner-api` | your Node backend | signed Partner API client, `job.paid` webhook verifier |
 | `@snap4id-sdk/purchase-verifier` | your Node backend | App Store / Google Play receipt verification, a ready-made verifier server |
 
+All SDK source code (packages, examples and these docs) is in the public GitHub repository [lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk).
+
 New to the words used here? See the [glossary](/overview/glossary/). Using a coding agent? Point it at
 [`/llms.txt`](/llms.txt) and the [agent context](/reference/agent-context/).
 

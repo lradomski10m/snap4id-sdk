@@ -2,7 +2,7 @@
 title: "Państwo sprawdzają: nasz serwer weryfikatora"
 description: Sprawdzanie zakupów przez wdrożenie naszego gotowego serwera weryfikatora - tylko konfiguracja, bez kodu; strona Snap4ID wysyła do niego potwierdzenia.
 documents: [purchase-verifier]
-sourceHash: '2c6e31c89f12'
+sourceHash: 'a09296345445'
 sidebar:
   label: "Państwo sprawdzają: nasz serwer weryfikatora"
   order: 2
@@ -28,7 +28,7 @@ nigdy nie jest sprawdzane w aplikacji.
 
 ## Uruchomienie
 
-Serwer znajduje się w repozytorium SDK w `examples/purchase-verifier-self-host` (`package.json`, `server.mjs`,
+Serwer znajduje się w repozytorium SDK w [`examples/purchase-verifier-self-host`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/purchase-verifier-self-host) (`package.json`, `server.mjs`,
 `Dockerfile`) i jest zbudowany na `createReceiptHandler` z `@snap4id-sdk/purchase-verifier`. Node 22:
 
 ```sh

@@ -9,6 +9,8 @@ import starlightOpenAPI, { openAPISidebarGroups } from 'starlight-openapi';
 import { remarkBaseLinks } from './src/remark-base-links.mjs';
 import { sidebar } from './src/sidebar.mjs';
 
+// The public SDK repository: this site is exported to its docs/ folder (GitHub Pages).
+const repo = 'https://github.com/lradomski10m/snap4id-sdk';
 const site = process.env.DOCS_SITE ?? 'http://localhost:4321';
 const base = process.env.DOCS_BASE ?? '/';
 const url = (path) => new URL(base.replace(/\/?$/, '/') + path.replace(/^\//, ''), site).toString();
@@ -37,6 +39,7 @@ export default defineConfig({
         root: { label: 'English', lang: 'en' },
         pl: { label: 'Polski', lang: 'pl' },
       },
+      social: [{ icon: 'github', label: 'GitHub', href: repo }],
       customCss: ['./src/styles/brand.css'],
       head: [{ tag: 'script', content: tocState }],
       plugins: [
@@ -58,6 +61,7 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: 'Snap4ID partner SDK',
           details: [
+            `- Source, examples and issues: ${repo}`,
             '- Model: your app shows the Snap4ID page (`https://snap4.id/embed/{partnerId}`) in a WebView, answers its bridge messages and sells the photo through the App Store or Google Play. React Native apps use `@snap4id-sdk/app-embed`, which does all of that; any other native app (iOS, Android, Flutter) implements the bridge protocol of `@snap4id-sdk/embed-protocol`.',
             '- Who checks the purchase (always a server, never the app): Snap4ID checks (the partner sends Snap4ID its bundle id, package name, product ids, Play licensing key and accepted environments; no server needed), or the partner checks, on our ready-made verifier server (configuration only) or in its own backend (optionally with `@snap4id-sdk/purchase-verifier`, then the Partner API `unlock` via `@snap4id-sdk/partner-api`). Protocol trust mode: `verifier` for the first two, `backend` for the own backend.',
             '- Polish docs: every page also exists under `/pl/` (for example `/pl/integrate/react-native/`); the Partner API reference is English only. These llms files and the agent context cover the English pages.',

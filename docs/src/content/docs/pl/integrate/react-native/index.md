@@ -2,7 +2,7 @@
 title: Dodanie komponentu React Native
 description: Najmniejsza działająca integracja - aplikacja Expo z wbudowanym sklepem komponentu - w czterech krokach.
 documents: [app-embed]
-sourceHash: 'cc1a7b8064e6'
+sourceHash: 'c1c84b25e9ed'
 sidebar:
   label: Szybki start
   order: 1
@@ -11,6 +11,8 @@ sidebar:
 W React Native `@snap4id-sdk/app-embed` stanowi całą stronę hosta: otwiera stronę, wstrzykuje mostek przed skryptami
 strony, odpowiada na każdą wiadomość, przeprowadza zakup w sklepie, kończy go po odblokowaniu, dostarcza pliki i
 odzyskuje stan po przerwaniu aplikacji. Do napisania pozostaje konfiguracja klienta i jeden ekran.
+
+Cały kod źródłowy SDK (pakiety, przykłady i ta dokumentacja) znajduje się w publicznym repozytorium GitHub [lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk).
 
 ## Zanim Państwo zaczną
 
@@ -134,7 +136,7 @@ Co otrzymuje `onCompleted` i jak pokazywać, zapisywać i udostępniać zapisane
 Integrację można uruchomić w symulatorze na testowej stronie Snap4ID z SDK, z testowym sklepem, bez konta w Snap4ID ani
 w sklepie: [testowy sklep](/pl/test/fake-store/) (dwa małe dodatki tylko dla developmentu w `src/snap4id.ts`, potem
 `npm run fake-page` w kopii repozytorium SDK). Kompletna aplikacja do skopiowania znajduje się w repozytorium SDK w
-`examples/partner-app`; jej README (`examples/partner-app/README.md`) pokazuje, jak ją uruchomić i lokalnie testować.
+[`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app); jej README ([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md)) pokazuje, jak ją uruchomić i lokalnie testować.
 
 Mają Państwo już kod sklepu (lub RevenueCat)? Zamiast `'built-in'` proszę użyć
 [własnego kodu sklepu](/pl/integrate/react-native/own-store/). Wszystkie opcje:

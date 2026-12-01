@@ -2,7 +2,7 @@
 title: "Państwo sprawdzają: własny backend"
 description: Sprawdzanie zakupów we własnym backendzie - aplikacja wysyła potwierdzenie do Państwa serwera, który je sprawdza (opcjonalnie naszą biblioteką weryfikatora) i wywołuje nasze API odblokowania.
 documents: [app-embed, partner-api, purchase-verifier]
-sourceHash: '2a44d6433f8d'
+sourceHash: '41bfe0ad7ca7'
 sidebar:
   label: "Państwo sprawdzają: własny backend"
   order: 3
@@ -105,7 +105,7 @@ export async function handlePurchase({ jobId, paymentRef, receipt, price }) {
 `partnerConfig` zawiera dane Państwa sklepu (bundle id / nazwa pakietu, identyfikatory produktów, publiczny klucz
 licencyjny Play, akceptowane środowiska) w [formacie konfiguracji partnera](/pl/reference/purchase-verifier/#konfiguracja-partnera);
 należy go zwalidować przy starcie przez `PartnerConfigSchema`. Kompletny backend z plikiem stanu, odzyskiwaniem i
-webhookiem jest w repozytorium SDK: `examples/partner-backend`.
+webhookiem jest w repozytorium SDK: [`examples/partner-backend`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-backend).
 
 ## Błędy do obsłużenia
 

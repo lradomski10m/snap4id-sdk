@@ -15,7 +15,7 @@ as a tester. Emulators with the Play Store work for flows; check kill-after-pay 
 1. **Product.** Play Console → Monetize → In-app products: a consumable with your product id, activated.
 2. **Track.** Upload a release build (an `.aab` signed with your upload key) to **internal testing** and add your
    testers' accounts to the track; testers install it from the opt-in link. Expo: `expo prebuild`, then
-   `./gradlew :app:bundleRelease` in `android/`; the SDK's `examples/partner-app/README.md` ("Google Play internal
+   `./gradlew :app:bundleRelease` in `android/`; the SDK's [`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md) ("Google Play internal
    testing") shows the full commands.
 3. **License testers.** Settings → License testing: add the same accounts. Their purchases use test payment methods
    ("Test card, always approves", "…declines", "Slow test card" for a pending purchase) and are never charged.
