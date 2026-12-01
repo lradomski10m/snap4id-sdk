@@ -23,8 +23,7 @@
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "schema": "tsx scripts/export-schema.ts",
-    "prepack": "npm run build"
+    "schema": "tsx scripts/export-schema.ts"
   },
   "dependencies": {
     "@snap4id-sdk/embed-protocol": "^1.0.0",

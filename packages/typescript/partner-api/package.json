@@ -33,8 +33,7 @@
     "generate": "tsx scripts/gen-types.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "smoke": "tsx scripts/smoke.ts",
-    "prepack": "npm run build"
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@snap4id-sdk/embed-protocol": "^1.0.0",

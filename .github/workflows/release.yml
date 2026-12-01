@@ -31,6 +31,8 @@ jobs:
       - run: npm run check:export
       - run: npm run build
       - run: npm test
+      # The packages publish their built dist/ (no prepack build): packed and imported as a partner gets them.
+      - run: npm run check:packages
       - run: npx changeset publish
         env:
           NPM_CONFIG_PROVENANCE: 'true'
