@@ -39,4 +39,5 @@ jobs:
           # Shows the trusted-publishing (OIDC) token exchange: npm falls back to no token silently, then the registry
           # answers 404.
           NPM_CONFIG_LOGLEVEL: verbose
-      - run: git push --follow-tags
+      # changeset publish creates lightweight tags (`@snap4id-sdk/<package>@<version>`), which --follow-tags skips.
+      - run: git push origin --tags
