@@ -34,4 +34,7 @@ jobs:
       - run: npx changeset publish
         env:
           NPM_CONFIG_PROVENANCE: 'true'
+          # Shows the trusted-publishing (OIDC) token exchange: npm falls back to no token silently, then the registry
+          # answers 404.
+          NPM_CONFIG_LOGLEVEL: verbose
       - run: git push --follow-tags

@@ -64,6 +64,15 @@
     "CHANGELOG.md"
   ],
   "module": "./dist/esm/index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lradomski10m/snap4id-sdk.git",
+    "directory": "packages/typescript/embed-protocol"
+  },
+  "homepage": "https://github.com/lradomski10m/snap4id-sdk/tree/main/packages/typescript/embed-protocol#readme",
+  "bugs": {
+    "url": "https://github.com/lradomski10m/snap4id-sdk/issues"
+  },
   "license": "Apache-2.0",
   "publishConfig": {
     "access": "public",
