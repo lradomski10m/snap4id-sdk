@@ -3,6 +3,16 @@
 Embed Snap4ID (ID and passport photos: capture, processing, delivery) in your mobile app, sell the photo through the
 App Store or Google Play, and work with the Snap4ID Partner API from your backend.
 
+## Start here
+
+- **Try it now, no account**: run the example app on your machine (a development build in the iOS simulator or
+  Android emulator, not Expo Go) against the local fake Snap4ID page and a fake store, no purchases:
+  `npm ci && npm run fake-page`, then the steps in
+  [`examples/partner-app/README.md`](examples/partner-app/README.md#run-it-against-the-fake-page).
+- **Go live**: get your partner id from Snap4ID ([onboarding](docs/src/content/docs/go-live/onboarding.md)), then
+  integrate against `https://snap4.id` ([quickstart](docs/src/content/docs/integrate/react-native/index.md)).
+- **Using an AI coding agent?** Install the Snap4ID skills: [Coding agents](#coding-agents).
+
 **Documentation**: the partner docs site (built from [`docs/`](docs/)), with `llms.txt` / `llms-full.txt` and an
 [agent context](agent-context/AGENTS.md) for coding agents.
 

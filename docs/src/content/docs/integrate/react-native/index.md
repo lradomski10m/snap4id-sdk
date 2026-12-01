@@ -7,6 +7,14 @@ sidebar:
   order: 1
 ---
 
+:::tip[Start here]
+- **Try it now, no account:** [run the example app](/try-it/) on your machine (iOS simulator or Android emulator)
+  against a fake Snap4ID page and a fake store. No purchases.
+- **Go live:** [get your partner id](/go-live/onboarding/) from Snap4ID; this page then connects your app to
+  `https://snap4.id`.
+- **Using an AI coding agent?** [Install the Snap4ID skills](/reference/agent-context/#install-the-skills).
+:::
+
 With React Native, `@snap4id-sdk/app-embed` is the whole host side: it opens the page, injects the bridge before the
 page's scripts, answers every message, runs the store purchase, finishes it after the unlock, delivers the files and
 recovers after a kill. You write a client config and one screen.
@@ -15,7 +23,7 @@ All SDK source code (packages, examples and these docs) is in the public GitHub 
 
 ## Before you start
 
-- Your **partner id** from Snap4ID onboarding, and one **consumable** in-app purchase product in each store whose id
+- Your **partner id** from [Snap4ID onboarding](/go-live/onboarding/), and one **consumable** in-app purchase product in each store whose id
   you gave Snap4ID at onboarding (your app does not configure it: the page names it and shows its store price).
 - An Expo app (SDK 58, React Native 0.88) with a **development build** (`expo-dev-client`): the component has native
   code, so Expo Go does not work.
@@ -131,8 +139,8 @@ What `onCompleted` receives and how to show, save and share the stored files:
 
 Run it on a simulator against the SDK's fake Snap4ID page with the fake store, no Snap4ID or store account needed:
 [fake store](/test/fake-store/) (two small dev-only additions to `src/snap4id.ts`, then `npm run fake-page` in the SDK
-checkout). A complete, copyable app is in the SDK repository under [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app); its README
-([`examples/partner-app/README.md`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/README.md)) shows how to run it and test it locally.
+checkout). A complete, copyable app is in the SDK repository under [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app):
+[try it now](/try-it/).
 
 Already have store code (or RevenueCat)? Use [your own store code](/integrate/react-native/own-store/) instead of
 `'built-in'`. All options: [component details](/integrate/react-native/details/) and the
