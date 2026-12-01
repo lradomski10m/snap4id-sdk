@@ -54,6 +54,15 @@
     "README.md",
     "CHANGELOG.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lradomski10m/snap4id-sdk.git",
+    "directory": "packages/typescript/partner-api"
+  },
+  "homepage": "https://github.com/lradomski10m/snap4id-sdk/tree/main/packages/typescript/partner-api#readme",
+  "bugs": {
+    "url": "https://github.com/lradomski10m/snap4id-sdk/issues"
+  },
   "license": "Apache-2.0",
   "publishConfig": {
     "access": "public",
