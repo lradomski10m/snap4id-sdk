@@ -65,8 +65,8 @@ test('every page names what it documents', () => {
 
 test('public docs name no Snap4ID origin other than production', () => {
   // Hosts under snap4.id / snap4id.com other than the production origin, and Hosting sites, never appear (owner rule:
-  // public docs name only https://snap4.id; tools/check_leaks.py catches internal identifiers).
-  const other = /https?:\/\/(?!snap4\.id[/"'`)\s]|snap4\.id$)[a-z0-9.-]*snap4[a-z0-9.-]*/gi;
+  // public docs name only https://snap4.id and the docs site https://sdk.snap4.id; tools/check_leaks.py catches internal identifiers).
+  const other = /https?:\/\/(?!(?:sdk\.)?snap4\.id[/"'`)\s>]|(?:sdk\.)?snap4\.id$)[a-z0-9.-]*snap4[a-z0-9.-]*/gi;
   for (const file of [...pages, ...served]) {
     const hits = readFileSync(file, 'utf8').match(other) ?? [];
     assert.deepEqual(hits, [], `${relative(site, file)}: non-production Snap4ID origin`);

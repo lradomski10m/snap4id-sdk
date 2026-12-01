@@ -13,7 +13,7 @@ App Store or Google Play, and work with the Snap4ID Partner API from your backen
   integrate against `https://snap4.id` ([quickstart](docs/src/content/docs/integrate/react-native/index.md)).
 - **Using an AI coding agent?** Install the Snap4ID skills: [Coding agents](#coding-agents).
 
-**Documentation**: the partner docs site (built from [`docs/`](docs/)), with `llms.txt` / `llms-full.txt` and an
+**Documentation**: the partner docs site, <https://sdk.snap4.id> (built from [`docs/`](docs/)), with `llms.txt` / `llms-full.txt` and an
 [agent context](agent-context/AGENTS.md) for coding agents.
 
 ## Packages

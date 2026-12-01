@@ -1,7 +1,7 @@
 # Snap4ID SDK: map for coding agents
 
 This is the public Snap4ID SDK: npm packages (`@snap4id-sdk/*`), copyable examples, a fake Snap4ID page for testing
-without an account, and the partner docs site. It is **generated** by a one-way export from Snap4ID's own repository:
+without an account, and the partner docs site (https://sdk.snap4.id). It is **generated** by a one-way export from Snap4ID's own repository:
 do not change exported files here (`npm run check:export` fails on a direct edit). Changes come from Snap4ID: report a
 problem or a wish as an issue (`CONTRIBUTING.md`); the fix arrives with the next export.
 
