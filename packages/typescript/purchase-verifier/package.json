@@ -49,7 +49,7 @@
     "url": "git+https://github.com/lradomski10m/snap4id-sdk.git",
     "directory": "packages/typescript/purchase-verifier"
   },
-  "homepage": "https://github.com/lradomski10m/snap4id-sdk/tree/main/packages/typescript/purchase-verifier#readme",
+  "homepage": "https://sdk.snap4.id",
   "bugs": {
     "url": "https://github.com/lradomski10m/snap4id-sdk/issues"
   },

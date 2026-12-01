@@ -58,7 +58,7 @@
     "url": "git+https://github.com/lradomski10m/snap4id-sdk.git",
     "directory": "packages/typescript/partner-api"
   },
-  "homepage": "https://github.com/lradomski10m/snap4id-sdk/tree/main/packages/typescript/partner-api#readme",
+  "homepage": "https://sdk.snap4.id",
   "bugs": {
     "url": "https://github.com/lradomski10m/snap4id-sdk/issues"
   },

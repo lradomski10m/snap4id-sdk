@@ -6,7 +6,7 @@ sidebar:
   order: 7
 ---
 
-These docs are published in forms a coding agent can load:
+These docs, at [sdk.snap4.id](https://sdk.snap4.id), are published in forms a coding agent can load:
 
 | File | What |
 | --- | --- |

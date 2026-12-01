@@ -2,12 +2,12 @@
 title: Kontekst dla agentów
 description: Pliki, dzięki którym agent programistyczny (Claude Code, Codex, Antigravity, Cursor i inne) poprawnie integruje Snap4ID, oraz ich instalacja w każdym z agentów.
 documents: [app-embed, partner-api]
-sourceHash: 'b11b26d61b68'
+sourceHash: '8a14a753a2d2'
 sidebar:
   order: 7
 ---
 
-Dokumentacja jest publikowana w formach, które agent programistyczny może wczytać. Pliki dla agentów są po
+Dokumentacja, pod adresem [sdk.snap4.id](https://sdk.snap4.id), jest publikowana w formach, które agent programistyczny może wczytać. Pliki dla agentów są po
 angielsku; polska wersja dokumentacji jest pod `/pl/`.
 
 | Plik | Zawartość |
