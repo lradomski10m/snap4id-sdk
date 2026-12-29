@@ -2,10 +2,9 @@
 title: Testy zakupów w App Store
 description: Pliki konfiguracji StoreKit w Xcode, konta sandbox Apple i TestFlight oraz okno sandbox dla produkcji i App Review.
 documents: [app-embed, purchase-verifier]
-sourceHash: '91703678a585'
+sourceHash: 'a79380d21075'
 sidebar:
   label: App Store
-  order: 2
 ---
 
 Symulatory nie kupią w prawdziwym App Store (sandbox, TestFlight): te zakupy i przerwanie aplikacji po zapłacie należy

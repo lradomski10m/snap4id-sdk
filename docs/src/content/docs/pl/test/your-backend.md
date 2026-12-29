@@ -1,20 +1,14 @@
 ---
-title: Testy backendu
-description: Podpisane dane testowe dla odbiorców webhooków i wywołań Partner API, testowe potwierdzenia oraz tryb backend testowej strony Snap4ID.
-documents: [partner-api, purchase-verifier, embed-protocol]
-sourceHash: 'c9b78e00ba81'
+title: Testy sprawdzania zakupów
+description: Gdy zakupy z aplikacji sprawdzają Państwo - testowe potwierdzenia oraz tryb backend testowej strony Snap4ID.
+documents: [partner-api, purchase-verifier]
+sourceHash: '2f3ad1fd0b10'
 sidebar:
-  label: Państwa backend
-  order: 4
+  label: Państwa sprawdzanie zakupów
 ---
 
 Gdy zakupy sprawdzają Państwo: we [własnym backendzie](/pl/set-up-payments/your-backend/) (lub na [naszym serwerze weryfikatora](/pl/set-up-payments/our-verifier-server/)).
 
-- **Odbiorca webhooka.** `@snap4id-sdk/embed-protocol/node` zawiera funkcje podpisywania webhooków i klucze testowe;
-  należy podpisać przykładową treść i sprawdzić, że odbiorca ją akceptuje, odrzuca zmienioną treść kodem `401`, a na
-  powtórzone `event_id` odpowiada `2xx` bez skutków ubocznych.
-- **Wektory podpisów.** Katalog `contracts/` w repozytorium SDK zawiera wektory testowe podpisów dla żądań Partner API
-  i webhooków: można je uruchomić na własnym kodzie podpisującym.
 - **Potwierdzenia.** `verifyReceipt` z `policy: { deployment: 'test', acceptTestReceipts: true }` akceptuje
   potwierdzenia testowego sklepu, więc endpoint można przetestować od początku do końca bez sklepu. Kod produkcyjny
   zachowuje `deployment: 'production', acceptTestReceipts: false`.
@@ -29,6 +23,8 @@ Przypadki warte testu: udane odblokowanie, powtórzone odblokowanie (idempotentn
 zapisane jako zwrot, błąd ponawialny pozostawiający zakup jako oczekujący oraz jego późniejsze odblokowanie przez
 odzyskiwanie.
 
+Odbiornik webhooka ma [własne testy](/pl/set-up-payments/webhooks/#testy).
+
 :::tip[Następny krok]
-[Uruchomienie](/pl/go-live/checklist/).
+[Lista kontrolna uruchomienia](/pl/go-live/checklist/).
 :::

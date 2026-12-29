@@ -11,7 +11,7 @@ import {
   ServerError,
   TransactionAlreadyUsedError,
   type PartnerApiError,
-  type UnlockInput,
+  type StoreUnlockInput,
   type UnlockResponse,
 } from '@snap4id-sdk/partner-api';
 import {
@@ -137,7 +137,7 @@ export type CoreStep = PartnerApiError | 'core';
 
 export interface FakeCore {
   readonly unlockClientFor: UnlockClientFor;
-  readonly calls: { jobId: string; input: UnlockInput }[];
+  readonly calls: { jobId: string; input: StoreUnlockInput }[];
   readonly script: CoreStep[];
 }
 

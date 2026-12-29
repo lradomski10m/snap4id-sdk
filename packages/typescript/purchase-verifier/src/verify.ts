@@ -16,7 +16,7 @@ import {
   isPartnerApiError,
   type CallOptions,
   type PartnerApiError,
-  type UnlockInput,
+  type StoreUnlockInput,
   type UnlockResponse,
 } from '@snap4id-sdk/partner-api';
 import { errorAnswer, PAID_ANSWER, type VerifierAnswer, type VerifierAnswerName, type VerifierCode } from './codes';
@@ -34,7 +34,7 @@ export const UNLOCK_BUDGET_MS = 20_000;
 
 /** What the verifier needs of a Partner API client: `PartnerClient.unlock` satisfies it. */
 export interface UnlockClient {
-  unlock(jobId: string, input: UnlockInput, options?: CallOptions): Promise<UnlockResponse>;
+  unlock(jobId: string, input: StoreUnlockInput, options?: CallOptions): Promise<UnlockResponse>;
 }
 
 /**
@@ -134,7 +134,7 @@ export function buildUnlockInput(
   request: Pick<VerificationRequest, 'payment_ref' | 'receipt' | 'price'>,
   purchase: VerifiedPurchase,
   onHostPriceDiffers?: Parameters<typeof choosePrice>[2],
-): UnlockInput {
+): StoreUnlockInput {
   const price = choosePrice(purchase.storePrice, request.price, onHostPriceDiffers);
   return {
     payment_ref: request.payment_ref,

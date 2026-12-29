@@ -146,8 +146,8 @@ Two independent choices; the default is the first of each. The rules behind them
   'built-in', onCompleted, onError })` in `src/snap4id.ts`, one `<Snap4IdFlow>` screen and one
   `<Snap4IdResume>` near the root. `onCompleted` (`src/photos.ts`) runs at least once per paid job until it resolves:
   it copies the files with `client.downloadArtifacts`, which skips files already stored, so it is idempotent
-  ([delivery and recovery](../../docs/src/content/docs/how-it-works/delivery-and-recovery.md),
-  [receiving files](../../docs/src/content/docs/how-it-works/receiving-files.md)). Errors go to `onError`
+  ([if the app is killed](../../docs/src/content/docs/set-up-payments/store-purchases.md),
+  [the files](../../docs/src/content/docs/integrate/react-native/details.md)). Errors go to `onError`
   (`src/errors.ts` shows the latest as a banner); refund every `duplicate_purchase`.
 - **App buys** (`EXPO_PUBLIC_SNAP4ID_PURCHASES=app`): `src/app-purchases.ts` passes your own store code over `expo-iap`,
   including `getPrice` (the store price of the product the page names)

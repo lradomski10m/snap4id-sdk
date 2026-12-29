@@ -19,9 +19,13 @@ import {
   ENVELOPE_VERSION,
   HostToWeb,
   HostToWebPayloads,
+  WebSurfaceHostToPagePayloads,
+  WebSurfacePageToHostPayloads,
   WebToHost,
   WebToHostPayloads,
 } from '../src/messages';
+import { FRAME_VERSION, FrameType, RefusedReason } from '../src/web/frames';
+import { ScriptErrorCodes } from '../src/web/script-errors';
 
 export const SCHEMA_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../schema');
 export const SCHEMA_ID_BASE = 'https://schemas.snap4id.com/embed-protocol/1.0/';
@@ -48,7 +52,7 @@ function serialise(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-/** The envelope (the page and host share it); declared here because `messages.ts` keeps its parser schema private. */
+/** The envelope as documented: `v` is the constant (the parser reads any number, to name an unsupported version). */
 const EnvelopeSchema = z.object({
   v: z.literal(ENVELOPE_VERSION),
   id: z.string().min(1),
@@ -56,6 +60,25 @@ const EnvelopeSchema = z.object({
   payload: z.unknown(),
   replyTo: z.string().min(1).optional(),
 });
+
+/** The frames as schemas, from the names in `src/web/frames.ts`; a test holds `parseFrame` to them. */
+export const FrameSchemas = {
+  [FrameType.ready]: z.object({ snap4id: z.literal(FrameType.ready), v: z.literal(FRAME_VERSION) }),
+  [FrameType.connect]: z.object({ snap4id: z.literal(FrameType.connect), v: z.literal(FRAME_VERSION) }),
+  [FrameType.refused]: z.object({
+    snap4id: z.literal(FrameType.refused),
+    v: z.literal(FRAME_VERSION),
+    reason: z.enum(RefusedReason),
+  }),
+} as const;
+const FRAME_TEXT = {
+  [FrameType.ready]: 'Page to parent, target `*`: the page listens. Sent again after every load.',
+  [FrameType.connect]: 'Script to iframe, target the Snap4ID origin: the answer to every `ready`.',
+  [FrameType.refused]: 'Page to the connected origin: the page stays closed for this load.',
+} as const;
+
+/** The messages whose web payload differs from the app's; the others are the files outside `web/`. */
+const WEB_ONLY = 'Payload of the message `type` on the web surface (the page in an iframe on a partner website).';
 
 /** Every generated file, in memory. Pure: no filesystem access. */
 export function buildSchemas(): SchemaFiles {
@@ -112,6 +135,19 @@ export function buildSchemas(): SchemaFiles {
   );
 
   files['error-codes.json'] = serialise(ErrorCodes);
+
+  for (const type of Object.values(FrameType)) {
+    add(`web/frames/${type}.schema.json`, FrameSchemas[type], `web frame: ${type}`, FRAME_TEXT[type]);
+  }
+  for (const [type, schema] of Object.entries(WebSurfacePageToHostPayloads)) {
+    if (schema === WebToHostPayloads[type as keyof typeof WebToHostPayloads]) continue;
+    add(`web/page-to-host/${type}.schema.json`, schema, `web, page to host: ${type}`, WEB_ONLY);
+  }
+  for (const [type, schema] of Object.entries(WebSurfaceHostToPagePayloads)) {
+    if (schema === HostToWebPayloads[type as keyof typeof HostToWebPayloads]) continue;
+    add(`web/host-to-page/${type}.schema.json`, schema, `web, host to page: ${type}`, WEB_ONLY);
+  }
+  files['web/script-error-codes.json'] = serialise(ScriptErrorCodes);
   return files;
 }
 

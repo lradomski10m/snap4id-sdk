@@ -4,7 +4,6 @@ description: You check purchases by deploying our ready-made verifier server - c
 documents: [purchase-verifier]
 sidebar:
   label: "You check: our verifier server"
-  order: 2
 ---
 
 You check purchases on your own infrastructure without writing code: deploy our ready-made verifier server and

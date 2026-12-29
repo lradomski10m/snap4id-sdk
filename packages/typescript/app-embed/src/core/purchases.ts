@@ -3,7 +3,7 @@ import {
   PurchaseStatus,
   storeBindingFor,
   TrustMode,
-  type PurchaseRequest as PagePurchaseRequest,
+  type StorePurchaseRequest as PagePurchaseRequest,
   type PurchaseResult,
   type StoreBinding,
 } from '@snap4id-sdk/embed-protocol';

@@ -1,0 +1,92 @@
+{
+  "name": "@snap4id-sdk/web-embed",
+  "version": "1.1.0",
+  "license": "Apache-2.0",
+  "description": "Embeds Snap4ID ID-photo capture in a web page: script, npm package and React component",
+  "type": "module",
+  "sideEffects": [
+    "./dist/browser/v1.js",
+    "./src/browser.ts"
+  ],
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/types/react.d.ts",
+        "default": "./dist/esm/react.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react.d.ts",
+        "default": "./dist/cjs/react.js"
+      }
+    },
+    "./browser/v1.js": "./dist/browser/v1.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:browser": "playwright test -c tests/browser/playwright.config.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@snap4id-sdk/embed-protocol": "^1.1.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.5",
+    "@types/react": "~19.3.0",
+    "@types/react-dom": "~19.3.0",
+    "@typescript-eslint/parser": "^8.72.2",
+    "esbuild": "^0.28.2",
+    "eslint": "^9",
+    "fast-check": "^4.11.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "rollup": "^4.0.0",
+    "rollup-plugin-dts": "^6.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "module": "./dist/esm/index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lradomski10m/snap4id-sdk.git",
+    "directory": "packages/typescript/web-embed"
+  },
+  "homepage": "https://sdk.snap4.id",
+  "bugs": {
+    "url": "https://github.com/lradomski10m/snap4id-sdk/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

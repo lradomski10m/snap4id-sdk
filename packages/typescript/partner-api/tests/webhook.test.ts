@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { signWebhook } from '@snap4id-sdk/embed-protocol/node';
 import { resolveClientOptions, type PartnerClientOptions } from '../src/client';
 import { InvalidArgumentError } from '../src/errors';
-import { jobPaidEventId, serializeJobPaidEvent } from '../src/event-id';
+import { jobPaidEventId, serializeJobPaidEvent, type JobPaidEventFields } from '../src/event-id';
 import {
   WEBHOOK_KEYS_PATH,
   createClientWebhookVerifier,
@@ -30,7 +30,7 @@ interface VerifyCase {
 interface WebhookVectors {
   keys: { key_id: string; private_key_pem: string; public_key_pem: string }[];
   webhook_keys_response: { keys: WebhookPublicKey[] };
-  bodies: { input: { job_id: string; payment_ref: string; order_code: string; paid_at: string }; body: string }[];
+  bodies: { input: { job_id: string } }[];
   verify: { now_ms: number; max_skew_ms: number; keys: WebhookPublicKey[]; cases: VerifyCase[] };
 }
 
@@ -45,7 +45,25 @@ const publicKey = (key: { key_id: string; public_key_pem: string }): WebhookPubl
   alg: 'ed25519',
   public_key_pem: key.public_key_pem,
 });
-const BODY = vectors.bodies[0]!.body;
+/** The events the tests below sign themselves: one paid to the partner, one paid to Snap4ID. */
+const EVENT: JobPaidEventFields = {
+  job_id: vectors.bodies[0]!.input.job_id,
+  order_code: '7SNSNA',
+  paid_at: '2026-11-24T10:15:30.123Z',
+  payment: 'partner',
+  payment_ref: '3b241101-e2bb-4255-8caf-4136c566a962',
+};
+const SNAP4ID_EVENT: JobPaidEventFields = {
+  job_id: vectors.bodies[1]!.input.job_id,
+  order_code: 'F02PRG',
+  paid_at: '2027-01-01T00:00:00.000Z',
+  payment: 'snap4id',
+  payment_ref: null,
+};
+const BODY = serializeJobPaidEvent(EVENT);
+
+const genuine = vectors.verify.cases.filter((c) => c.expect === 'ok');
+const refused = vectors.verify.cases.filter((c) => c.expect !== 'ok');
 
 /** A delivery of `body` signed now with `key` (as the services sign each attempt). */
 function delivery(body: string, key = KEY_A, now = NOW) {
@@ -65,10 +83,11 @@ const otherPem = (type: 'ec' | 'rsa'): string =>
 
 describe('verify vectors', () => {
   it('has vectors to replay', () => {
-    expect(vectors.verify.cases.length).toBeGreaterThan(0);
+    expect(genuine.length).toBeGreaterThan(0);
+    expect(refused.length).toBeGreaterThan(0);
   });
 
-  it.each(vectors.verify.cases)('$name → $expect', async (c) => {
+  const replay = async (c: VerifyCase): Promise<void> => {
     const verifier = createWebhookVerifier({
       keys: vectors.verify.keys,
       clock: () => c.now_ms ?? NOW,
@@ -84,7 +103,9 @@ describe('verify vectors', () => {
     } else {
       expect(result).toEqual({ ok: false, reason: c.expect });
     }
-  });
+  };
+  it.each(genuine)('$name → $expect', replay);
+  it.each(refused)('$name → $expect', replay);
 
   it('accepts the vectors as bytes too (Uint8Array raw body)', async () => {
     const valid = vectors.verify.cases.find((c) => c.name === 'valid')!;
@@ -189,9 +210,18 @@ describe('body (step 5)', () => {
     expect(await verifier.verify({ headers, rawBody: bytes })).toEqual({ ok: false, reason: 'invalid_body' });
   });
 
-  it('accepts a body built by serializeJobPaidEvent for another job', async () => {
-    const body = serializeJobPaidEvent(vectors.bodies[1]!.input);
-    expect(await signedInvalid(body)).toMatchObject({ ok: true, event: { job_id: vectors.bodies[1]!.input.job_id } });
+  it('accepts a photo paid to Snap4ID, without a payment ref', async () => {
+    const result = await verifier.verify(delivery(serializeJobPaidEvent(SNAP4ID_EVENT)));
+    expect(result).toMatchObject({ ok: true, event: SNAP4ID_EVENT });
+  });
+
+  it('rejects a body whose payment and payment_ref disagree → invalid_body', async () => {
+    for (const change of [{ payment: 'snap4id' }, { payment_ref: null }, { payment: 'cash' }, { payment: undefined }]) {
+      expect(await signedInvalid(JSON.stringify({ ...event, ...change }))).toEqual({
+        ok: false,
+        reason: 'invalid_body',
+      });
+    }
   });
 });
 

@@ -18,4 +18,7 @@ regexes = [
   '''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''',
   # Property access on a generated test key pair, not a literal key.
   '''^key\d*\.privateKeyPem$''',
+  # The demo portal reads its key from the environment, or the fake page's generated test key from this file name.
+  '''^env\.SNAP4ID_PRIVATE_KEY$''',
+  '''^partner\.ed25519\.private\.pem$''',
 ]

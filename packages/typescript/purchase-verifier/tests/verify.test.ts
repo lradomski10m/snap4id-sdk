@@ -24,7 +24,7 @@ import {
   UnknownProductError,
   type PartnerApiError,
   type PartnerApiErrorInit,
-  type UnlockInput,
+  type StoreUnlockInput,
   type UnlockResponse,
 } from '@snap4id-sdk/partner-api';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -94,7 +94,7 @@ interface UnlockCall {
   partnerId: string;
   keyId: string;
   jobId: string;
-  input: UnlockInput;
+  input: StoreUnlockInput;
   signal: AbortSignal | undefined;
 }
 

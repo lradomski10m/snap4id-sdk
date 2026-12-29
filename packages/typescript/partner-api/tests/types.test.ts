@@ -1,8 +1,9 @@
 import type { Money as EmbedMoney } from '@snap4id-sdk/embed-protocol';
 import { describe, expectTypeOf, it } from 'vitest';
-import type { components } from '../src/generated/openapi';
+import type { components } from '../src/contract';
 import type {
   Environment,
+  GeneratedJobPaidEvent,
   GeneratedPartnerJob,
   JobPaidEvent,
   Money,
@@ -10,10 +11,12 @@ import type {
   PartnerJobArtifact,
   Platform,
   PriceSource,
+  StoreUnlockInput,
   UnlockInput,
   UnlockRequest,
   WebhookKeys,
   WebhookPublicKey,
+  WebUnlockInput,
 } from '../src/types';
 
 // Type-level assertions: checked by `npm run --workspace packages/partner-api typecheck` (part of `make verify`).
@@ -31,9 +34,9 @@ describe('public types', () => {
   it('alias the generated schemas', () => {
     expectTypeOf<UnlockRequest>().toEqualTypeOf<components['schemas']['UnlockRequest']>();
     expectTypeOf<WebhookKeys>().toEqualTypeOf<components['schemas']['WebhookKeys']>();
-    expectTypeOf<JobPaidEvent>().toEqualTypeOf<components['schemas']['JobPaidEvent']>();
+    expectTypeOf<GeneratedJobPaidEvent>().toEqualTypeOf<components['schemas']['JobPaidEvent']>();
     expectTypeOf<WebhookPublicKey['alg']>().toEqualTypeOf<'ed25519'>();
-    expectTypeOf<Platform>().toEqualTypeOf<'ios' | 'android' | 'test'>();
+    expectTypeOf<Platform>().toEqualTypeOf<'ios' | 'android' | 'test' | 'web'>();
     expectTypeOf<Environment>().toEqualTypeOf<'production' | 'sandbox' | 'xcode' | 'test'>();
     expectTypeOf<PriceSource>().toEqualTypeOf<'store' | 'host'>();
     expectTypeOf<PartnerJobArtifact['url']>().toEqualTypeOf<string>();
@@ -61,6 +64,40 @@ describe('public types', () => {
     const sourceOnly: UnlockInput = { ...base, price_source: 'host' };
     void priceOnly;
     void sourceOnly;
+  });
+
+  it('UnlockInput is a union on platform: products and receipts are for apps only', () => {
+    const web = {
+      payment_ref: base.payment_ref,
+      platform: 'web',
+      transaction_id: 'grant-8841',
+      environment: 'production',
+    } as const;
+    const minimal: UnlockInput = web;
+    const priced: WebUnlockInput = { ...web, price: { amount_minor: 1999, currency: 'PLN' }, price_source: 'host' };
+    expectTypeOf(minimal).toExtend<UnlockInput>();
+    expectTypeOf(priced).toExtend<UnlockInput>();
+    expectTypeOf<StoreUnlockInput['platform']>().toEqualTypeOf<'ios' | 'android' | 'test'>();
+    expectTypeOf<WebUnlockInput['environment']>().toEqualTypeOf<'production' | 'sandbox'>();
+
+    // @ts-expect-error a website has no store product
+    const withProduct: UnlockInput = { ...web, product_id: 'com.example.photo.passport' };
+    // @ts-expect-error a website has no store receipt
+    const withReceipt: UnlockInput = { ...web, receipt: {} };
+    // @ts-expect-error a website has no store environment
+    const xcode: UnlockInput = { ...web, environment: 'xcode' };
+    // @ts-expect-error the price on web is the partner's own
+    const storePrice: UnlockInput = { ...web, price: { amount_minor: 1, currency: 'PLN' }, price_source: 'store' };
+    // @ts-expect-error an app unlock names its product
+    const noProduct: UnlockInput = { ...web, platform: 'ios' };
+    void [withProduct, withReceipt, xcode, storePrice, noProduct];
+  });
+
+  it('JobPaidEvent has a payment ref exactly when the partner took the payment', () => {
+    expectTypeOf<JobPaidEvent>().toExtend<GeneratedJobPaidEvent>();
+    const event = {} as JobPaidEvent;
+    if (event.payment === 'partner') expectTypeOf(event.payment_ref).toEqualTypeOf<string>();
+    else expectTypeOf(event.payment_ref).toEqualTypeOf<null>();
   });
 
   it('PartnerJob stays assignable to the generated PartnerJob and forbids artifacts on an unpaid job', () => {

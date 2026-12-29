@@ -10,7 +10,7 @@ import {
   type Artifact,
   type Consent,
   type DoneScreen,
-  type PurchaseRequest,
+  type StorePurchaseRequest,
   type StoreProductIds,
   type WebToHostPayload,
   type WebToHostType,
@@ -48,7 +48,7 @@ export const TEST_REF_2 = 'a3bb189e-8bf9-4888-9912-ace4e6543002';
 export const TEST_REF_3 = 'e8f5c3a1-2b4d-4c6e-8f0a-1b2c3d4e5f60';
 
 /** A purchase request of the page for one payment attempt: `storeBinding` from the ref, as the page builds it. */
-export function purchaseRequestFor(jobId: string, paymentRef: string, productId = TEST_PRODUCT): PurchaseRequest {
+export function purchaseRequestFor(jobId: string, paymentRef: string, productId = TEST_PRODUCT): StorePurchaseRequest {
   return { jobId, productId, paymentRef, storeBinding: storeBindingFor(paymentRef) };
 }
 

@@ -1,19 +1,13 @@
 ---
-title: Test your backend
-description: Signed fixtures for webhook receivers and Partner API calls, test receipts, and the fake Snap4ID page's backend mode.
-documents: [partner-api, purchase-verifier, embed-protocol]
+title: Test your purchase check
+description: When you check your app's purchases yourself - test receipts, and the fake Snap4ID page's backend mode.
+documents: [partner-api, purchase-verifier]
 sidebar:
-  label: Your backend
-  order: 4
+  label: Your purchase check
 ---
 
 For when you check purchases: in [your own backend](/set-up-payments/your-backend/) (or on [our verifier server](/set-up-payments/our-verifier-server/)).
 
-- **Webhook receiver.** `@snap4id-sdk/embed-protocol/node` has the webhook signing helpers and test keys; sign a
-  fixture body and check your receiver accepts it, rejects a tampered body with `401`, and answers a repeated
-  `event_id` with `2xx` and no side effect.
-- **Signing vectors.** The SDK repository's `contracts/` holds signing test vectors for Partner API requests and
-  webhooks: run them against any signing code of your own.
 - **Receipts.** `verifyReceipt` with `policy: { deployment: 'test', acceptTestReceipts: true }` accepts the fake
   store's receipts, so your endpoint can be tested end to end without a store. Production code keeps
   `deployment: 'production', acceptTestReceipts: false`.
@@ -27,6 +21,8 @@ For when you check purchases: in [your own backend](/set-up-payments/your-backen
 Cases worth a test: unlock success, a repeated unlock (idempotent, same answer), `already_paid` recorded as a refund,
 a retryable failure that keeps the purchase pending, and recovery unlocking it later.
 
+Your webhook receiver: [test it](/set-up-payments/webhooks/#test-it).
+
 :::tip[Next step]
-[Go live](/go-live/checklist/).
+[Launch checklist](/go-live/checklist/).
 :::

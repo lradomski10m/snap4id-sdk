@@ -2,10 +2,9 @@
 title: Hostowanie strony w dowolnej aplikacji natywnej
 description: Co robi host natywny (iOS, Android, Flutter lub dowolne środowisko z WebView), aby osadzić Snap4ID - kontrakt mostka jako lista kontrolna.
 documents: [embed-protocol]
-sourceHash: '1632a0c37f56'
+sourceHash: 'd695699bbff2'
 sidebar:
   label: Kontrakt hosta
-  order: 1
 ---
 
 Bez React Native aplikacja sama implementuje stronę hosta w mostku. To niewielkie, dobrze określone zadanie: WebView,
@@ -50,7 +49,9 @@ z gotowego tekstu shimu na stronach platform.
 7. **Kończy zakup po odblokowaniu.** Gdy potwierdzenie sprawdziła strona: po przyjściu `job.completed` dla
    zlecenia. Własny backend: gdy backend potwierdzi sukces. Błąd `duplicate_purchase` wskazuje zakup do zakończenia **i zwrotu**.
 8. **Dostarcza.** Zapisuje `job.completed` idempotentnie według `jobId` i kopiuje pliki (linki wygasają po 30 dniach):
-   [odbiór plików](/pl/how-it-works/receiving-files/#dowolna-aplikacja-natywna-pobranie-z-adresów).
+   kod dla [iOS](/pl/integrate/native-app/ios/#zapisanie-plików) i
+   [Androida](/pl/integrate/native-app/android/#zapisanie-plików). Gdy link zawiedzie przed wygaśnięciem, należy otworzyć
+   zlecenie ponownie, aby dostać świeże `job.completed`.
    Obsługuje `artifact.save` / `artifact.share`, jeśli je przyznano.
 9. **Nawiguje.** Pokazuje `stepChanged.title` w nagłówku; dopóki strona zgłasza `canGoBack: true`, systemowy gest
    wstecz wysyła `back`; zamyka ekran po `close` i po krytycznym `error`.
@@ -60,8 +61,7 @@ z gotowego tekstu shimu na stronach platform.
     `purchase.result`), i ponownie otwiera opłacone, niedostarczone zlecenia: strona wysyła wtedy znowu
     `job.completed`.
 
-Punkty 6–11 chronią opłacone zdjęcie; zob. [płatności i zaufanie](/pl/how-it-works/payments-and-trust/) oraz
-[dostarczanie i odzyskiwanie](/pl/how-it-works/delivery-and-recovery/).
+Punkty 6–11 chronią opłacone zdjęcie: dlaczego, wyjaśniają [zakupy w sklepie](/pl/set-up-payments/store-purchases/).
 
 ## Flutter i inne środowiska
 
@@ -72,5 +72,5 @@ powyższej listy pozostaje bez zmian.
 
 :::tip[Następny krok]
 Przewodnik [iOS](/pl/integrate/native-app/ios/) lub [Android](/pl/integrate/native-app/android/), a następnie
-[konfiguracja płatności](/pl/set-up-payments/snap4id-checks/).
+[konfiguracja sprawdzania zakupów](/pl/set-up-payments/snap4id-checks/).
 :::

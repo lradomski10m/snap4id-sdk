@@ -52,7 +52,7 @@ export const COMPONENT_ERROR_NOTES = {
   trust_mode_mismatch: {
     meaning:
       '`onVerifyPurchase` is set (your own backend checks) but your configuration has the page check purchases (Snap4ID or your verifier server), or the reverse (the page reports its trust mode in `hello`).',
-    action: 'Make the app match your setup: [choose your setup](/choose-your-setup/).',
+    action: 'Make the app match your setup: [choose your app setup](/choose-your-setup/).',
   },
   origin_rejected: {
     meaning: 'The flow was asked to open a URL outside the origin policy.',
@@ -117,12 +117,16 @@ export const VERIFIER_NOTES = {
 export const PARTNER_API_NOTES = {
   invalid_request: 'Fix the request body (the client validates it before sending).',
   payment_ref_mismatch: 'The payment ref was not issued for this job: send the ref from the same `purchase.request`.',
+  invalid_platform:
+    'The `platform` does not fit the job: send the store platform for a photo made in an app, `web` for one made on your website.',
   unknown_product: 'Tell Snap4ID about the new product id (keep retired ones listed for 30 days).',
   environment_not_allowed: 'Wrong store environment for this deployment, or `platform` and `environment` disagree.',
   unauthorized: 'Key id, key, partner id or clock skew (over 5 minutes). Never retried.',
   not_found: 'Wrong job id, or not your job.',
-  transaction_already_used: 'The transaction unlocked another job: do not deliver for it.',
-  already_paid: 'The job was paid by another transaction: **refund** this purchase.',
+  transaction_already_used:
+    'The transaction unlocked another job: do not deliver for it. Website grants: wait a second and try once more first, because a grant that was just freed can get this answer for a moment.',
+  already_paid:
+    'The job was paid by another transaction. Apps: **refund** this purchase. Websites: your grant was not used and is free again for another photo.',
   job_not_payable: 'The job does not wait for a store payment: do not charge.',
   server_error: 'Snap4ID answered `5XX` after the client’s retries: keep the purchase and retry later.',
   timeout: 'No answer in time after retries: keep the purchase and retry later.',

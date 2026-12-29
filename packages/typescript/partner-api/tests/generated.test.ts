@@ -38,10 +38,14 @@ describe('generated contract files', () => {
   });
 
   it('fails on a keyword it cannot express rather than emitting a wrong type', async () => {
-    const withOneOf = mutated((doc) => {
-      doc.components.schemas.UnlockRequest.properties.platform = { oneOf: [{ const: 'ios' }, { const: 'test' }] };
+    const withAllOf = mutated((doc) => {
+      doc.components.schemas.UnlockResponse.properties.status = { allOf: [{ const: 'paid' }] };
     });
-    await expect(generate(withOneOf)).rejects.toThrow(/unsupported JSON Schema keyword "oneOf"/);
+    await expect(generate(withAllOf)).rejects.toThrow(/unsupported JSON Schema keyword "allOf"/);
+    const unionBesideType = mutated((doc) => {
+      doc.components.schemas.UnlockResponse.properties.status = { type: 'string', anyOf: [{ const: 'paid' }] };
+    });
+    await expect(generate(unionBesideType)).rejects.toThrow(/anyOf beside type/);
     const openMap = mutated((doc) => {
       doc.components.schemas.WebhookKeys.additionalProperties = { type: 'string' };
     });
@@ -51,6 +55,13 @@ describe('generated contract files', () => {
         '#/components/schemas/Missing';
     });
     await expect(generate(danglingRef)).rejects.toThrow(/unresolvable \$ref/);
+  });
+
+  it.each(['anyOf', 'oneOf'])('emits %s as a union', async (keyword) => {
+    const withUnion = mutated((doc) => {
+      doc.components.schemas.UnlockResponse.properties.status = { [keyword]: [{ const: 'paid' }, { type: 'null' }] };
+    });
+    expect((await generate(withUnion))['openapi.ts']).toMatch(/status: 'paid' \| null;/);
   });
 
   it('changes the header hash when the source changes', async () => {

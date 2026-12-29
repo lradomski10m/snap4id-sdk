@@ -4,7 +4,6 @@ description: A native Android host for the Snap4ID page - document-start shim, t
 documents: [embed-protocol]
 sidebar:
   label: Android
-  order: 3
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -112,6 +111,30 @@ a `duplicate_purchase` (then refund it). At every app start, `queryPurchasesAsyn
 unconsumed: unlock it (a pending purchase approved later becomes an unsolicited `purchase.result` while the page is
 open), and reopen `/embed/{partnerId}/job/{jobId}` for paid jobs you have not delivered.
 
+## Store the files
+
+On `job.completed`, download each `url` into your app's storage, then mark the job delivered. Do it again on the next
+start for a job whose files are not all stored yet.
+
+```kotlin
+// Android (OkHttp)
+fun store(completion: JobCompleted) {
+  val dir = File(context.filesDir, "snap4id/${completion.jobId}").apply { mkdirs() }
+  for (artifact in completion.artifacts) {
+    val target = File(dir, artifact.filename)
+    if (target.exists()) continue // idempotent
+    http.newCall(Request.Builder().url(artifact.url).build()).execute().use { response ->
+      check(response.isSuccessful) { "download failed: ${response.code}" }
+      response.body!!.byteStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+    }
+  }
+  markDelivered(completion.jobId)
+}
+```
+
+Save to the photo library with `MediaStore`, share with `Intent.ACTION_SEND` and a `FileProvider` URI. When the page
+sends `artifact.save` / `artifact.share`, do the same for that `code` ([done screen](/customize/done-screen/)).
+
 :::tip[Next step]
-[Set up payments](/set-up-payments/snap4id-checks/), then [test with Play internal testing](/test/google-play/).
+[Set up the purchase check](/set-up-payments/snap4id-checks/), then [test with Play internal testing](/test/google-play/).
 :::

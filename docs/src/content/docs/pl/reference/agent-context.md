@@ -1,10 +1,8 @@
 ---
 title: Kontekst dla agentów
 description: Pliki, dzięki którym agent programistyczny (Claude Code, Codex, Antigravity, Cursor i inne) poprawnie integruje Snap4ID, oraz ich instalacja w każdym z agentów.
-documents: [app-embed, partner-api]
-sourceHash: '8a14a753a2d2'
-sidebar:
-  order: 7
+documents: [app-embed, partner-api, web-embed]
+sourceHash: 'dd4cad4576f7'
 ---
 
 Dokumentacja, pod adresem [sdk.snap4.id](https://sdk.snap4.id), jest publikowana w formach, które agent programistyczny może wczytać. Pliki dla agentów są po
@@ -17,7 +15,7 @@ angielsku; polska wersja dokumentacji jest pod `/pl/`.
 | [`/llms-small.txt`](/llms-small.txt) | to samo w skrócie |
 | [`/agent-context/AGENTS.md`](/agent-context/AGENTS.md) | gotowe instrukcje do repozytorium |
 | [`/agent-context/CLAUDE.md`](/agent-context/CLAUDE.md) | dla Claude Code: importuje `AGENTS.md` |
-| `/agent-context/skills/<name>/SKILL.md` | umiejętności zadaniowe: [lokalne wypróbowanie przykładu i uruchomienie](/agent-context/skills/snap4id-try-example/SKILL.md), [integracja osadzenia](/agent-context/skills/snap4id-integrate-embed/SKILL.md), [weryfikacja potwierdzeń w backendzie](/agent-context/skills/snap4id-verify-receipts-backend/SKILL.md), [diagnoza zawieszonego zakupu](/agent-context/skills/snap4id-debug-stuck-purchase/SKILL.md) |
+| `/agent-context/skills/<name>/SKILL.md` | umiejętności zadaniowe: [lokalne wypróbowanie przykładu i uruchomienie](/agent-context/skills/snap4id-try-example/SKILL.md), [dodanie do aplikacji mobilnej](/agent-context/skills/snap4id-integrate-embed/SKILL.md), [dodanie do serwisu internetowego](/agent-context/skills/snap4id-integrate-web/SKILL.md), [weryfikacja potwierdzeń w backendzie](/agent-context/skills/snap4id-verify-receipts-backend/SKILL.md), [diagnoza zawieszonego zakupu](/agent-context/skills/snap4id-debug-stuck-purchase/SKILL.md) |
 
 Te same pliki tworzą folder `agent-context/` repozytorium SDK,
 [github.com/lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk). Opisują wyłącznie publiczne SDK i
@@ -71,7 +69,7 @@ należy skopiować plik i zaimportować go wierszem `@AGENTS.snap4id.md` we wła
 cp "$S4/agent-context/AGENTS.md" AGENTS.snap4id.md
 ```
 
-Sprawdzenie: `/skills` pokazuje cztery umiejętności (`/reload-skills` wczytuje świeżo skopiowaną).
+Sprawdzenie: `/skills` pokazuje pięć umiejętności (`/reload-skills` wczytuje świeżo skopiowaną).
 
 ### Codex
 
@@ -121,7 +119,7 @@ dokumentacji:
 ```sh
 mkdir -p .agents/skills
 curl -fsSL https://<these docs>/agent-context/AGENTS.md -o AGENTS.snap4id.md
-for s in snap4id-try-example snap4id-integrate-embed snap4id-verify-receipts-backend snap4id-debug-stuck-purchase; do
+for s in snap4id-try-example snap4id-integrate-embed snap4id-integrate-web snap4id-verify-receipts-backend snap4id-debug-stuck-purchase; do
   mkdir -p ".agents/skills/$s" && curl -fsSL "https://<these docs>/agent-context/skills/$s/SKILL.md" -o ".agents/skills/$s/SKILL.md"
 done
 ```

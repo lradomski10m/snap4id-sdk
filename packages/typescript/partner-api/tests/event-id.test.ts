@@ -14,6 +14,18 @@ interface WebhookVectors {
   bodies: { name: string; input: JobPaidEventFields; body: string; body_sha256: string }[];
 }
 
+const FIELDS: JobPaidEventFields = {
+  job_id: 'eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42',
+  order_code: '7SNSNA',
+  paid_at: '2026-11-24T10:15:30.123Z',
+  payment: 'partner',
+  payment_ref: '3b241101-e2bb-4255-8caf-4136c566a962',
+};
+const BODY =
+  '{"event_id":"3b494732-257b-5290-bd93-33a64be78a6f","type":"job.paid",' +
+  '"job_id":"eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42","order_code":"7SNSNA","paid_at":"2026-11-24T10:15:30.123Z",' +
+  '"payment":"partner","payment_ref":"3b241101-e2bb-4255-8caf-4136c566a962"}';
+
 const vectors = JSON.parse(
   readFileSync(new URL('../../../../contracts/partner-webhook-vectors.json', import.meta.url), 'utf8'),
 ) as WebhookVectors;
@@ -74,25 +86,32 @@ describe('serializeJobPaidEvent', () => {
   });
 
   it('keeps the contract key order whatever order the fields come in', () => {
-    const { input, body } = vectors.bodies[0]!;
-    const reordered = {
-      paid_at: input.paid_at,
-      order_code: input.order_code,
-      payment_ref: input.payment_ref,
-      job_id: input.job_id,
-    };
-    expect(serializeJobPaidEvent(reordered)).toBe(body);
+    expect(serializeJobPaidEvent(FIELDS)).toBe(BODY);
+    expect(serializeJobPaidEvent(Object.fromEntries(Object.entries(FIELDS).reverse()) as JobPaidEventFields)).toBe(
+      BODY,
+    );
+  });
+
+  it('writes a null payment_ref for a photo paid to Snap4ID', () => {
+    const body = serializeJobPaidEvent({ ...FIELDS, payment: 'snap4id', payment_ref: null });
+    expect(body.endsWith('"payment":"snap4id","payment_ref":null}')).toBe(true);
   });
 
   it('drops fields outside the contract', () => {
-    const { input, body } = vectors.bodies[0]!;
-    expect(serializeJobPaidEvent({ ...input, extra: 'x' } as JobPaidEventFields)).toBe(body);
+    const withExtra = { ...FIELDS, extra: 'x' };
+    expect(serializeJobPaidEvent(withExtra)).toBe(BODY);
   });
 
   it('refuses fields that would make an invalid event', () => {
-    const { input } = vectors.bodies[0]!;
-    expect(() => serializeJobPaidEvent({ ...input, order_code: 'lower' })).toThrow(TypeError);
-    expect(() => serializeJobPaidEvent({ ...input, paid_at: '2026-11-24T10:15:30Z' })).toThrow(TypeError);
+    const refused = [
+      { order_code: 'lower' },
+      { paid_at: '2026-11-24T10:15:30Z' },
+      { payment_ref: null },
+      { payment: 'snap4id' },
+    ];
+    for (const change of refused) {
+      expect(() => serializeJobPaidEvent({ ...FIELDS, ...change } as JobPaidEventFields)).toThrow(TypeError);
+    }
   });
 
   it('is the one exported from ./contract', () => {

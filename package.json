@@ -1,7 +1,7 @@
 {
   "name": "snap4id-sdk",
   "private": true,
-  "description": "Snap4ID partner SDK: embed Snap4ID ID-photo capture in your app, verify store purchases, call the Partner API",
+  "description": "Snap4ID partner SDK: embed Snap4ID ID-photo capture in your app or website, verify store purchases, call the Partner API",
   "license": "Apache-2.0",
   "workspaces": [
     "packages/typescript/*",
@@ -13,7 +13,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build:packages": "npm run build -w packages/typescript/embed-protocol -w packages/typescript/partner-api -w packages/typescript/purchase-verifier",
+    "build:packages": "npm run build -w packages/typescript/embed-protocol -w packages/typescript/partner-api -w packages/typescript/purchase-verifier -w packages/typescript/web-embed",
     "build": "npm run build:packages && npm run typecheck",
     "typecheck": "npm run --workspace packages/typescript --workspace examples --workspace tools --if-present typecheck",
     "lint": "npm run --workspace packages/typescript --workspace examples --workspace tools --if-present lint",

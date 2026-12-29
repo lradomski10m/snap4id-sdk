@@ -1,62 +1,85 @@
 ---
 title: FAQ
-description: Krótkie odpowiedzi na najczęstsze pytania partnerów.
-documents: [app-embed, embed-protocol, purchase-verifier, partner-api]
-sourceHash: '275efca97581'
-sidebar:
-  order: 2
+description: Krótkie odpowiedzi na najczęstsze pytania partnerów - wspólne, o aplikacjach mobilnych i o serwisach internetowych.
+documents: [app-embed, embed-protocol, purchase-verifier, partner-api, web-embed]
+sourceHash: 'e4020e252215'
 ---
 
-## Czy potrzebny jest React Native?
+## Wspólne
 
-Nie. Komponent React Native to jeden ze sposobów hostowania strony; dowolna aplikacja natywna (iOS, Android, Flutter)
-może bezpośrednio zaimplementować [protokół mostka](/pl/reference/bridge-protocol/): zob.
-[dowolna aplikacja natywna](/pl/integrate/native-app/).
+### Aplikacja mobilna czy serwis internetowy?
 
-## Czy potrzebny jest backend?
+Działa jedno i drugie, także z jednym identyfikatorem partnera: [co je różni](/pl/overview/app-or-website/).
 
-Nie. Gdy [zakupy sprawdza Snap4ID](/pl/set-up-payments/snap4id-checks/), przekazują Państwo Snap4ID dane
-sklepu jeden raz i nie utrzymują żadnego serwera. Backend jest potrzebny tylko wtedy, gdy potwierdzenia mają być
-sprawdzane po Państwa stronie.
+### Jak testować bez płacenia?
 
-## Czy aplikacja może sama zweryfikować potwierdzenie zakupu?
+Z testową stroną Snap4ID na własnym komputerze: [wypróbowanie od razu](/pl/try-it/). Własna aplikacja:
+[testowy sklep](/pl/test/fake-store/), a potem [Xcode](/pl/test/app-store/) i [testerzy licencji Play](/pl/test/google-play/).
+Własny serwis: [testy i uruchomienie](/pl/integrate/web/launch/).
 
-Nie. Potwierdzenia są sprawdzane na serwerze (Snap4ID lub Państwa), nigdy w aplikacji: aplikację można
-zmodyfikować, więc sprawdzenie w niej niczego by nie dowodziło.
+### Jak długo pliki są dostępne?
 
-## Kto jest sprzedawcą?
+30 dni. Należy je [skopiować](/pl/backend/#skopiowanie-plików); linki przestają działać razem ze zleceniem.
 
-Państwo (merchant of record): użytkownik kupuje w Państwa aplikacji, sklep płaci Państwu, a zwroty są po Państwa
-stronie.
+### Czy można zmienić wygląd i teksty?
 
-## Dlaczego zakup musi pozostać niezakończony do odblokowania?
+Tak, w pewnych granicach: [kolory i czcionkę](/pl/customize/theme/) oraz krótką listę [tekstów](/pl/customize/texts/).
 
-Jeśli aplikacja zostanie przerwana między zakończeniem zakupu a odblokowaniem, sklep już go nie zwróci i nie da się
-udowodnić płatności. Niezakończony zakup zostaje odnaleziony przy kolejnym uruchomieniu i odblokowany.
+### Co użytkownik widzi na końcu?
 
-## Czy można używać RevenueCat?
+To zależy od wybranego [ekranu końcowego](/pl/customize/done-screen/): wszystkie pliki, tylko zdjęcie albo nic.
 
-Tak, w **trybie obserwatora** (nie może sam kończyć transakcji), z [własnym kodem sklepu](/pl/integrate/react-native/own-store/).
+### Czy strona pokazuje baner cookies?
 
-## Co widzi użytkownik po zapłacie?
+Nie. Analityka wynika z przekazanej przez Państwa zgody: [prywatność i zgody](/pl/how-it-works/privacy-and-consent/).
 
-To zależy od wybranego [ekranu końcowego](/pl/customize/done-screen/): wszystkie pliki, tylko zdjęcie albo nic (pliki
-pokazuje Państwa interfejs). Aplikacja zawsze otrzymuje wszystkie pliki.
+## Aplikacje mobilne
 
-## Jak długo pliki są dostępne?
+### Czy potrzebny jest React Native?
 
-30 dni. Należy je skopiować; linki wygasają razem ze zleceniem.
+Nie. Stronę może pokazać dowolna aplikacja natywna (iOS, Android, Flutter) przez
+[protokół mostka](/pl/reference/bridge-protocol/): zob. [dowolna aplikacja natywna](/pl/integrate/native-app/).
 
-## Czy można zmienić wygląd i teksty?
+### Czy aplikacja wymaga serwera?
 
-Tak, w pewnych granicach: [tokeny motywu](/pl/customize/theme/) i krótka lista [tekstów](/pl/customize/texts/).
+Nie. Gdy [zakupy sprawdza Snap4ID](/pl/set-up-payments/snap4id-checks/), przekazują Państwo dane sklepu jeden raz i nie
+utrzymują żadnego serwera. Jest potrzebny tylko wtedy, gdy potwierdzenia sprawdzają Państwo sami.
 
-## Czy strona pokazuje banery cookies lub własny regulamin?
+### Czy aplikacja może sama zweryfikować potwierdzenie zakupu?
 
-Nie. Analityka wynika ze zgody przekazanej przez aplikację, a Państwa regulamin obejmuje Snap4ID. Zob.
-[prywatność i zgody](/pl/how-it-works/privacy-and-consent/).
+Nie. Aplikację można zmodyfikować, więc [zawsze decyduje serwer](/pl/how-it-works/payments-and-trust/).
 
-## Jak testować bez płacenia?
+### Kto jest sprzedawcą?
 
-[Testowy sklep](/pl/test/fake-store/) z [testową stroną Snap4ID](/pl/test/fake-store/#testowa-strona-snap4id) z SDK, pliki konfiguracji StoreKit w
-[Xcode](/pl/test/app-store/) i [testerzy licencji Play](/pl/test/google-play/).
+Państwo (merchant of record): użytkownik kupuje w Państwa aplikacji i akceptuje Państwa regulamin, sklep płaci Państwu,
+a zwroty są po Państwa stronie.
+
+### Dlaczego zakup musi pozostać niezakończony do odblokowania?
+
+Aby przerwana aplikacja nie mogła go stracić:
+[zakończenie po odblokowaniu](/pl/set-up-payments/store-purchases/#zakończenie-po-odblokowaniu).
+
+### Czy można używać RevenueCat?
+
+Tak, w **trybie obserwatora** (nie może sam kończyć transakcji), z
+[własnym kodem sklepu](/pl/integrate/react-native/own-store/).
+
+## Serwisy internetowe
+
+### Czy potrzebny jest serwer?
+
+Tylko wtedy, gdy zdjęcia [odblokowują Państwo](/pl/integrate/web/payments/#odblokowują-państwo) albo pliki mają trafiać
+także do Państwa.
+
+### Kto sprzedaje zdjęcie i kto wysyła e-mail?
+
+Snap4ID, gdy użytkownik płaci Snap4ID: pokazuje wtedy także swój regulamin. Państwo, gdy to Państwo odblokowują zdjęcie.
+
+### Czy ktoś inny może użyć naszego identyfikatora partnera w swoim serwisie?
+
+Nie. Stronę mogą pokazywać tylko serwisy z [Państwa listy](/pl/integrate/web/security/#dozwolone-adresy). Adresy dodaje
+Snap4ID.
+
+### Czy można pokazać stronę we własnym oknie?
+
+Tak: [własne okno](/pl/integrate/web/ways-to-show/#własne-okno).

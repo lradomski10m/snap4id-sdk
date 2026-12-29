@@ -237,9 +237,10 @@ export function staticVerifier(key: WebhookKey, clock?: () => number) {
 export function eventBody(jobId = JOB_ID): string {
   return serializeJobPaidEvent({
     job_id: jobId,
-    payment_ref: PAYMENT_REF,
     order_code: 'ABC123',
     paid_at: '2026-11-25T10:00:00.000Z',
+    payment: 'partner',
+    payment_ref: PAYMENT_REF,
   });
 }
 

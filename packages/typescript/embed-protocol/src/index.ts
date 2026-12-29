@@ -6,3 +6,6 @@ export * from './receipts';
 export * from './messages';
 export * from './host-overrides';
 export * from './shim';
+export * from './web/frames';
+export * from './web/script-errors';
+export * from './web/timeouts';

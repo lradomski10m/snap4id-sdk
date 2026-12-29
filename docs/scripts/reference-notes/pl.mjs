@@ -40,7 +40,7 @@ export const MESSAGE_DOCS_PL = {
         'Google Play: przekazać jako `obfuscatedProfileId` w parametrach billing flow.',
     },
     notes:
-      'Potwierdzenie zakupu niepowiązane z `paymentRef` jest odrzucane (`binding_mismatch`). Zakup musi pozostać **niezakończony** do odblokowania zlecenia: zob. [płatności i zaufanie](/pl/how-it-works/payments-and-trust/).',
+      'Potwierdzenie zakupu niepowiązane z `paymentRef` jest odrzucane (`binding_mismatch`). Zakup musi pozostać **niezakończony** do odblokowania zlecenia: zob. [zakupy w sklepie](/pl/set-up-payments/store-purchases/#zakończenie-po-odblokowaniu).',
   },
   'page-to-host/job.completed': {
     summary:
@@ -50,7 +50,7 @@ export const MESSAGE_DOCS_PL = {
       jobId: 'Opłacone zlecenie.',
       orderCode: 'Sześcioznakowy kod zamówienia; widoczny dla użytkownika i podawany wsparciu.',
       artifacts:
-        'Wszystkie pliki wynikowe, niezależnie od tego, co pokazuje ekran końcowy. Jak z nich korzystać: [odbiór plików](/pl/how-it-works/receiving-files/).',
+        'Wszystkie pliki wynikowe, niezależnie od tego, co pokazuje ekran końcowy. Czym są: [odbiór plików](/pl/how-it-works/receiving-files/).',
       'artifacts[].code': 'Stały kod pliku (np. główne zdjęcie, arkusz do druku, przezroczysty PNG).',
       'artifacts[].title': 'Tytuł w języku sesji.',
       'artifacts[].mimeType': '`image/jpeg`, `image/png` lub `application/pdf`.',
@@ -204,6 +204,76 @@ export const MESSAGE_DOCS_PL = {
   },
 };
 
+export const WEB_MESSAGE_DOCS_PL = {
+  'web/frames/ready': {
+    summary: 'Strona w ramce nasłuchuje. Wysyła to do okna nadrzędnego po każdym załadowaniu.',
+    badges: ['Strona → skrypt', 'Zwykły obiekt'],
+    fields: { snap4id: 'Typ ramki.', v: 'Wersja handshake’u.' },
+  },
+  'web/frames/connect': {
+    summary:
+      'Odpowiedź skryptu na każde `ready`, wysyłana wyłącznie do originu Snap4ID. Strona dowiaduje się z niej, który serwis ją osadza, i zaczyna się wymiana wiadomości.',
+    badges: ['Skrypt → strona', 'Zwykły obiekt'],
+    fields: { snap4id: 'Typ ramki.', v: 'Wersja handshake’u.' },
+  },
+  'web/frames/refused': {
+    summary: 'Strona pozostaje zamknięta przy tym załadowaniu. Skrypt przekazuje przyczynę do `onError`.',
+    badges: ['Strona → skrypt', 'Zwykły obiekt'],
+    fields: {
+      snap4id: 'Typ ramki.',
+      v: 'Wersja handshake’u.',
+      reason: 'Jeden z [kodów błędów skryptu](/pl/integrate/web/reference/#błędy).',
+    },
+  },
+  'web/page-to-host/hello': {
+    summary: 'Pierwsza wiadomość po `connect`. Strona przedstawia się i podaje, kto odblokowuje zdjęcie.',
+    badges: ['Strona → skrypt', 'Zawsze pierwsza', 'Odpowiedź: <code>hello</code>'],
+    fields: {
+      protocolVersion: 'Wersja protokołu strony (`1.0`). Ta sama wersja major ⇒ zgodność.',
+      page: 'Do czego otwarto stronę.',
+      'page.partnerId': 'Państwa identyfikator partnera.',
+      'page.jobId': 'Ustawione, gdy stronę otwarto, aby dokończyć zlecenie.',
+      payment:
+        '`partner`: zdjęcie odblokowują Państwo, więc skrypt potrzebuje adresu lub funkcji odblokowania (bez nich `unlock_not_configured`). `snap4id`: użytkownik płaci w oknie.',
+    },
+  },
+  'web/page-to-host/purchase.request': {
+    summary:
+      'Użytkownik nacisnął przycisk zamówienia, a odblokowują Państwo. Skrypt [wywołuje Państwa endpoint](/pl/integrate/web/your-backend/) z tymi dwiema wartościami i odpowiada `purchase.result`. W serwisie internetowym nie ma produktu ani sklepu.',
+    badges: ['Strona → skrypt', 'Odpowiedź: <code>purchase.result</code>'],
+    fields: {
+      jobId: 'Zlecenie do odblokowania.',
+      paymentRef: 'Nowy dla każdego żądania. Backend wysyła go razem z odblokowaniem.',
+    },
+  },
+  'web/host-to-page/hello': {
+    summary: 'Odpowiedź skryptu na `hello` strony, z `replyTo` = jego `id`.',
+    badges: ['Skrypt → strona', 'Odpowiedź na <code>hello</code> strony'],
+    fields: {
+      protocolVersion: 'Wersja protokołu skryptu: `1.0`.',
+      platform: 'Zawsze `web`.',
+      appVersion: 'Wersja skryptu, dla wsparcia.',
+      display: 'Jak strona jest osadzona w serwisie: w oknie (`modal`) czy w treści strony (`inline`).',
+      consent: 'Zgoda użytkownika na analitykę. Brak ⇒ analityka wyłączona.',
+      'consent.statistics': 'Opcja `consent.statistics`.',
+      'consent.marketing': 'Ignorowane: Snap4ID nigdy nie używa marketingu na osadzonych stronach.',
+      theme: 'Opcja `theme`, zob. [motyw](/pl/customize/theme/). Zły kształt jest ignorowany.',
+      copy: 'Opcja `copy`: identyfikator tekstu → `{ język: tekst }`, zob. [teksty](/pl/customize/texts/).',
+    },
+  },
+  'web/host-to-page/purchase.result': {
+    summary:
+      'Odpowiedź Państwa endpointu, z `replyTo` = `id` żądania. Decyduje tylko o tym, jaki ekran zobaczy użytkownik: zdjęcia odblokowuje podpisane wywołanie z Państwa backendu.',
+    badges: ['Skrypt → strona', 'Odpowiedź na <code>purchase.request</code>'],
+    fields: {
+      jobId: 'Zlecenie z żądania.',
+      paymentRef: '`paymentRef` z żądania.',
+      status: '`succeeded` (`unlocked`), `pending` (czeka na zatwierdzenie), `failed` (zob. `reason`).',
+      reason: 'Tylko przy `failed`: `not_entitled` (`denied`) lub `unlock_unavailable` (brak użytecznej odpowiedzi).',
+    },
+  },
+};
+
 export const FORMATS_PL = {
   'job id': 'Opcjonalna dwuliterowa strefa, myślnik, następnie UUID małymi literami.',
   'payment ref': 'UUID w wersji 4, małymi literami.',
@@ -264,7 +334,7 @@ export const ERRORS_PL = {
     trust_mode_mismatch: {
       meaning:
         'Ustawiono `onVerifyPurchase` (sprawdza Państwa własny backend), a konfiguracja przewiduje sprawdzanie przez stronę (Snap4ID lub Państwa serwer weryfikatora), lub odwrotnie (strona podaje tryb zaufania w `hello`).',
-      action: 'Dopasować aplikację do konfiguracji: [wybór konfiguracji](/pl/choose-your-setup/).',
+      action: 'Dopasować aplikację do konfiguracji: [wybór konfiguracji aplikacji](/pl/choose-your-setup/).',
     },
     origin_rejected: {
       meaning: 'Proces miał otworzyć adres spoza polityki originów.',
@@ -321,13 +391,17 @@ export const ERRORS_PL = {
     invalid_request: 'Poprawić treść żądania (klient waliduje ją przed wysłaniem).',
     payment_ref_mismatch:
       '`payment_ref` nie został wydany dla tego zlecenia: wysłać wartość z tego samego `purchase.request`.',
+    invalid_platform:
+      '`platform` nie pasuje do zlecenia: platforma sklepu dla zdjęcia z aplikacji, `web` dla zdjęcia zrobionego na Państwa stronie.',
     unknown_product: 'Przekazać Snap4ID nowy identyfikator produktu (wycofane pozostawić na liście przez 30 dni).',
     environment_not_allowed: 'Złe środowisko sklepu dla tego wdrożenia albo niezgodne `platform` i `environment`.',
     unauthorized:
       'Identyfikator klucza, klucz, identyfikator partnera lub różnica zegarów (ponad 5 minut). Nigdy nie ponawiane.',
     not_found: 'Zły identyfikator zlecenia albo nie Państwa zlecenie.',
-    transaction_already_used: 'Transakcja odblokowała inne zlecenie: nie dostarczać dla niej.',
-    already_paid: 'Zlecenie opłacono inną transakcją: **zwrócić** ten zakup.',
+    transaction_already_used:
+      'Transakcja odblokowała inne zlecenie: nie dostarczać dla niej. Kredyty z serwisu internetowego: najpierw odczekać sekundę i spróbować jeszcze raz, bo dopiero co zwolniony kredyt może przez chwilę dostawać tę odpowiedź.',
+    already_paid:
+      'Zlecenie opłacono inną transakcją. Aplikacje: **zwrócić** ten zakup. Serwisy internetowe: kredyt nie został zużyty i można go użyć do innego zdjęcia.',
     job_not_payable: 'Zlecenie nie czeka na płatność w sklepie: nie pobierać opłaty.',
     server_error: 'Snap4ID odpowiedział `5XX` mimo ponowień klienta: zachować zakup i ponowić później.',
     timeout: 'Brak odpowiedzi w czasie mimo ponowień: zachować zakup i ponowić później.',

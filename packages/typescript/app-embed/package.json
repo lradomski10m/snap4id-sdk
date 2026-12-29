@@ -1,6 +1,6 @@
 {
   "name": "@snap4id-sdk/app-embed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "React Native component that embeds Snap4ID in a WebView: bridge, purchases, delivery, recovery",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -16,7 +16,7 @@
     "test": "jest --ci"
   },
   "dependencies": {
-    "@snap4id-sdk/embed-protocol": "^1.0.0"
+    "@snap4id-sdk/embed-protocol": "^1.1.0"
   },
   "peerDependencies": {
     "expo": "^58.0.0",

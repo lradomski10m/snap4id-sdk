@@ -4,7 +4,6 @@ description: Unit tests with in-memory fakes, then simulator runs with the fake 
 documents: [app-embed, embed-protocol]
 sidebar:
   label: Fake store
-  order: 1
 ---
 
 Test in layers: unit tests with in-memory fakes, simulator runs against the SDK's fake Snap4ID page with a fake store,

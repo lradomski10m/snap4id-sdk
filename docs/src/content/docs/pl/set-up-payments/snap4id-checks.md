@@ -2,10 +2,9 @@
 title: Snap4ID sprawdza zakupy
 description: Sprawdzanie zakupów przez Snap4ID - co Snap4ID musi wiedzieć o Państwa sklepie, co przekazać przy wdrożeniu i co Snap4ID konfiguruje i przechowuje za Państwa.
 documents: [purchase-verifier, app-embed]
-sourceHash: '8b058741559d'
+sourceHash: 'd08babbec836'
 sidebar:
   label: Snap4ID sprawdza zakupy
-  order: 1
 ---
 
 Gdy zakupy sprawdza Snap4ID, nie utrzymują Państwo żadnego serwera. Aplikacja przekazuje potwierdzenie zakupu

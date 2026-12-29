@@ -2,10 +2,9 @@
 title: Szczegóły komponentu
 description: Najważniejsze pola klienta, polityka originów, specyfika Androida, pliki, użytkownicy i odzyskiwanie bez interfejsu.
 documents: [app-embed]
-sourceHash: 'aaab5af4b49a'
+sourceHash: '2dd2557b1fba'
 sidebar:
   label: Szczegóły komponentu
-  order: 3
 ---
 
 ## Klient
@@ -62,7 +61,7 @@ LAN, aby telefon mógł połączyć się z komputerem deweloperskim. **Testowy**
 [testowej stronie Snap4ID](/pl/test/fake-store/#testowa-strona-snap4id)) może ładować `http://127.0.0.1:<port>` i
 `http://10.0.2.2:<port>` z `allowLocalOrigins: true`, nigdy publicznych hostów `http` ani adresów LAN; nigdy nie
 należy ustawiać tego w buildzie, który Państwo publikują. Wszystko inne kończy się `origin_rejected`. Wiadomości
-i nawigacja są akceptowane wyłącznie z dozwolonego originu. Strony nie należy owijać we własne iframe’y: sprawdzenie
+i nawigacja są akceptowane wyłącznie z dozwolonego originu. W aplikacji mobilnej strony nie należy owijać we własne iframe’y: sprawdzenie
 originu widzi tylko ramkę główną.
 
 ## Android
@@ -74,11 +73,47 @@ wybór plików na Androidzie i utratę procesu WebView (ponownie ładuje zleceni
 
 ## Pliki
 
-`onCompleted` otrzymuje `{ jobId, orderCode, artifacts }`, każdy plik `{ code, title, mimeType, filename, url,
-expiresAt }` (na przykład główne zdjęcie, obraz i PDF arkusza do druku, przezroczysty PNG: lista zależy od dokumentu). `client.downloadArtifacts(completion)`
-kopiuje je do pamięci aplikacji i zwraca błąd, dopóki wszystkie nie zostaną zapisane, więc komponent ponownie wywoła
-`onCompleted`. `client.files` zapisuje lub udostępnia zapisany plik (a w razie jego braku tymczasową kopię z linku); `client.downloads`
-zwraca zapisane pliki. Szczegóły i przykłady: [odbiór plików](/pl/how-it-works/receiving-files/).
+`onCompleted` dostaje `{ jobId, orderCode, artifacts }` ([wszystkie pola](/pl/how-it-works/receiving-files/#co-dostaje-państwa-kod)).
+Komponent sam niczego nie pobiera. Pomocnika należy wywołać w `onCompleted`: kopiuje każdy plik do
+`snap4id/<namespace>/jobs/<jobId>/` w katalogu dokumentów aplikacji, zapisuje je w rejestrze, pomija pliki już
+zapisane i **zgłasza błąd, dopóki wszystkie nie zostaną zapisane**, więc komponent wywoła `onCompleted` ponownie
+(wygasły link powoduje też ponowne otwarcie zlecenia w celu pobrania świeżych danych).
+
+```ts
+// src/snap4id.ts
+export const snap4id = createSnap4IdClient({
+  partnerId: 'your-partner-id',
+  purchases: 'built-in',
+  onCompleted: (completion) => snap4id.downloadArtifacts(completion), // idempotent by jobId
+});
+```
+
+Zapisane pliki są dostępne w `client.downloads`: `list()` i `forJob(jobId)` zwracają promise z zapisanymi plikami;
+`subscribe(listener)` wywołuje `listener(files)` z pełną, zaktualizowaną listą po każdej zmianie i zwraca funkcję
+anulującą subskrypcję. Każdy plik ma postać `{ jobId, code, title, mimeType, filename, localUri, bytes }`.
+
+```tsx
+// A list that follows new deliveries.
+const [files, setFiles] = useState<DownloadedFile[]>([]);
+useEffect(() => {
+  void snap4id.downloads.list().then(setFiles);
+  return snap4id.downloads.subscribe(setFiles);
+}, []);
+```
+
+```tsx
+// Show a job's main photo, and save or share any file.
+const files = await snap4id.downloads.forJob(jobId);
+const photo = files.find((f) => f.mimeType === 'image/jpeg');
+
+<Image source={{ uri: photo.localUri }} style={{ width: 120, height: 150 }} />;
+await snap4id.files.save(jobId, photo.code);  // to the photo library
+await snap4id.files.share(jobId, photo.code); // the system share sheet
+```
+
+`client.files` używa zapisanej kopii, a gdy jej nie ma, tymczasowej kopii z ostatniego linku zlecenia. Błędy są
+zgłaszane jako wyjątki; w trakcie procesu komponent raportuje je jako `save_failed` / `share_failed`. Kompletny ekran
+„Moje zdjęcia” jest w repozytorium SDK: [`examples/partner-app/src/photos.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/photos.ts).
 
 ## Logi
 
@@ -87,6 +122,6 @@ linków). Komponent nie zapisuje ruchu mostka w pamięci; `persistBridgeLog` nal
 deweloperskich.
 
 :::tip[Następny krok]
-Konfiguracja płatności: [Snap4ID sprawdza zakupy](/pl/set-up-payments/snap4id-checks/),
+Konfiguracja sprawdzania zakupów: [Snap4ID sprawdza zakupy](/pl/set-up-payments/snap4id-checks/),
 [nasz serwer weryfikatora](/pl/set-up-payments/our-verifier-server/) lub [własny backend](/pl/set-up-payments/your-backend/).
 :::

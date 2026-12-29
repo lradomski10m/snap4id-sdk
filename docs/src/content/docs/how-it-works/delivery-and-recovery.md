@@ -1,47 +1,45 @@
 ---
-title: Delivery and recovery
-description: How files reach your app at least once, what happens after a kill, and what you must make idempotent.
-documents: [app-embed, embed-protocol]
+title: Closing and coming back
+description: What happens when the user closes the page in the middle, how the same photo goes on, and how a paid photo is never lost.
+documents: [app-embed, embed-protocol, web-embed]
 sidebar:
-  order: 4
+  label: Closing and coming back
 ---
 
-A paid photo must never be lost, even if the app is killed between the payment and the delivery. The protocol is
-built for at-least-once delivery; your host keeps a small record per job and purchase and finishes interrupted work on
-the next start. The React Native component does this for you; a native host follows the same rules.
+People switch apps, close windows and reload pages. Nothing is lost at Snap4ID: a job lives for **30 days**, and its
+**job id** opens it again.
 
-## Guarantees
+- **Not paid yet:** the user continues with the same photo.
+- **Paid:** the page shows the files again, and tells you once more that the photo is ready.
+- **Closed while paying:** a payment that went through still counts. The files are there when the job is opened again.
 
-- **Delivery at least once.** `job.completed` is sent once per page load of a paid job, and again whenever the job is
-  reopened (`/embed/{partnerId}/job/{jobId}`). Store it idempotently by `jobId`. The component calls `onCompleted`
-  until it resolves, and once more if the app dies between "resolved" and its own record.
-- **Purchases finish only after the unlock**, and only for the job they unlocked.
-- **Recovery at every start.** Unfinished store purchases are adopted and unlocked; paid jobs not yet delivered are
-  reopened in a hidden WebView so the page sends `job.completed` again. The user does nothing.
+So the one thing to keep is the job id. You get it as soon as the photo is started.
 
-## Copy, don't link
+## In an app
 
-File links are signed and live as long as the job: **30 days**. Copy the files you keep. A link that expired while the
-job still exists is fixed by reopening the job, which sends fresh `job.completed` data. Your backend can also copy the
-files with the Partner API `getJob`.
+An app can be killed at any moment, even between the payment and the files. So your app keeps a small record of its
+jobs and purchases, and finishes interrupted work **at every start**. The user does nothing.
 
-## Kill scenarios
+- **Purchases** that the store still holds are unlocked.
+- **Paid jobs whose files are not stored yet** are opened again, out of sight, and delivered.
 
-| Killed while… | Next start |
+The [React Native component](/integrate/react-native/) does both; you call `client.start()` and mount
+`<Snap4IdResume>`. A native app follows [the same rules](/integrate/native-app/#what-your-host-does). What happens in
+each case: [if the app is killed](/set-up-payments/store-purchases/#if-the-app-is-killed).
+
+Several users on one device? Keep jobs and purchases per signed-in user (in the component: one `namespace` per user).
+
+## On a website
+
+| The user… | What happens |
 | --- | --- |
-| the store sheet was open | an approved purchase is found among the store's unfinished purchases and unlocked; a pending one stays pending (up to 24 h) |
-| after paying, before the unlock | the purchase is still unfinished: unlocked again (idempotent) |
-| after the unlock, before delivery | the job is reopened in the background and delivered |
-| while storing the files | delivery runs again for the same job |
+| closes and opens again, on the same page | continues with the same photo; the script remembers it |
+| reloads the page, or comes back on another device | starts a new photo, unless you pass the saved job id |
+| opens again after the photo is finished | starts a new photo |
 
-## Duplicates
-
-A second purchase for an already paid job is reported as `duplicate_purchase` **before** it is finished, so a kill
-can repeat the report but never lose it. Refund each reported transaction once.
-
-## Several users on one device
-
-Keep jobs and purchases per signed-in user (the component: one `namespace` per user).
+The script stores nothing in the browser, because computers are shared. To continue after a reload, save the id from
+`onJobCreated` for your user, and pass it as `jobId` or `data-job-id`. All the cases, also several people on one page:
+[continuing a photo](/integrate/web/reference/#continuing-a-photo).
 
 :::tip[Next step]
 [Privacy and consent](/how-it-works/privacy-and-consent/).

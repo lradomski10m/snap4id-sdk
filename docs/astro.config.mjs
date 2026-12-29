@@ -31,7 +31,7 @@ export default defineConfig({
       logo: { src: './src/assets/snap4id-logo.png', alt: 'Snap4ID' },
       favicon: '/favicon.png',
       description:
-        'Embed Snap4ID ID-photo capture, processing and delivery in your mobile app: the WebView and bridge model, the React Native component, store payments, the Partner API and webhooks.',
+        'Your users take a compliant ID or passport photo inside your mobile app or website: guides for both, payments, the Partner API and webhooks.',
       // English at the root (default), Polish under /pl/. Every English page has a Polish counterpart
       // (tests/site.test.mjs); the Partner API pages from starlight-openapi are English only.
       defaultLocale: 'root',
@@ -62,13 +62,27 @@ export default defineConfig({
           projectName: 'Snap4ID partner SDK',
           details: [
             `- Source, examples and issues: ${repo}`,
-            '- Model: your app shows the Snap4ID page (`https://snap4.id/embed/{partnerId}`) in a WebView, answers its bridge messages and sells the photo through the App Store or Google Play. React Native apps use `@snap4id-sdk/app-embed`, which does all of that; any other native app (iOS, Android, Flutter) implements the bridge protocol of `@snap4id-sdk/embed-protocol`.',
-            '- Who checks the purchase (always a server, never the app): Snap4ID checks (the partner sends Snap4ID its bundle id, package name, product ids, Play licensing key and accepted environments; no server needed), or the partner checks, on our ready-made verifier server (configuration only) or in its own backend (optionally with `@snap4id-sdk/purchase-verifier`, then the Partner API `unlock` via `@snap4id-sdk/partner-api`). Protocol trust mode: `verifier` for the first two, `backend` for the own backend.',
-            '- Polish docs: every page also exists under `/pl/` (for example `/pl/integrate/react-native/`); the Partner API reference is English only. These llms files and the agent context cover the English pages.',
+            '- One product, two forms: the Snap4ID page (`https://snap4.id/embed/{partnerId}`) inside a mobile app or inside a website. In both, only a server unlocks a photo, never the app or the browser. First find out which form the project needs; the pages of the other form do not apply.',
+            '- Mobile app: start at `/choose-your-setup/`. The app shows the page in a WebView and sells the photo through the App Store or Google Play. React Native apps use `@snap4id-sdk/app-embed`, which does all of that; any other native app (iOS, Android, Flutter) implements the bridge protocol of `@snap4id-sdk/embed-protocol`. A server checks the store receipt: Snap4ID (the partner sends its bundle id, package name, product ids, Play licensing key and accepted environments; no server needed), our ready-made verifier server run by the partner, or the partner\u2019s own backend (optionally with `@snap4id-sdk/purchase-verifier`). Protocol trust mode: `verifier` for the first two, `backend` for the last.',
+            '- Website: start at `/integrate/web/`. One script (`https://snap4.id/web-embed/v1.js`, or npm `@snap4id-sdk/web-embed` with a React component) shows the page in an iframe: in its own window, inline, or inline in your own dialog. Either the partner server unlocks the photo with a signed call (`platform: "web"`), or the user pays Snap4ID in the page.',
+            '- Both: `@snap4id-sdk/partner-api` on the server unlocks and reads photos and verifies the `job.paid` webhook (`/backend/`). Files and links live 30 days: copy them.',
+            '- Polish docs: every page also exists under `/pl/` (for example `/pl/choose-your-setup/`); the Partner API reference is English only. These llms files and the agent context cover the English pages.',
             '- The only Snap4ID origin is `https://snap4.id`. Partner ids, product ids and keys come from Snap4ID onboarding.',
-            '- Rules agents most often get wrong: bind every purchase to the page `paymentRef`; finish a store purchase only after the job is unlocked (`onConfirmPurchase`); make `onCompleted` / `job.completed` and webhook handling idempotent; verify webhooks on the raw body; never answer `410` to a failed webhook verification; refund every `duplicate_purchase`.',
+            '- Rules agents most often get wrong, both: the private key stays on the server; make `onCompleted` and webhook handling idempotent; verify webhooks on the raw body; never answer `410` to a failed webhook verification.',
+            '- Mobile app: bind every purchase to the page `paymentRef`; finish a store purchase only after the job is unlocked (`onConfirmPurchase`); refund every `duplicate_purchase`.',
+            '- Website: `onCompleted` is never proof of payment; one photo credit unlocks one photo, reserved before the call; unlock only a job saved for this user; the unlock endpoint is safe to repeat; on `transaction_already_used` wait and try once more, then treat the credit as used; call `destroy()` when your own dialog closes.',
           ].join('\n'),
-          promote: ['index*', 'choose-your-setup*', 'how-it-works/**', 'integrate/**', 'set-up-payments/**'],
+          promote: [
+            'index*',
+            'overview/app-or-website*',
+            'how-it-works/**',
+            'choose-your-setup*',
+            'integrate/react-native/**',
+            'integrate/native-app/**',
+            'set-up-payments/**',
+            'integrate/web/**',
+            'backend/**',
+          ],
           optionalLinks: [
             {
               label: 'AGENTS.md for partner projects',

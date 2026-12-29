@@ -103,6 +103,8 @@ const STRUCTURAL = new Set([
   'required',
   'additionalProperties',
   'items',
+  'anyOf',
+  'oneOf',
 ]);
 const SCALAR_TYPES: Record<string, string> = {
   string: 'string',
@@ -156,6 +158,9 @@ function emitSchema(emitter: Emitter, value: Json | undefined, pointer: string):
     return schema.enum.map((v, i) => literal(v, child(pointer, 'enum', i))).join(' | ');
   }
 
+  const union = schema.anyOf === undefined ? 'oneOf' : 'anyOf';
+  if (schema[union] !== undefined) return emitUnion(emitter, schema, union, pointer);
+
   const type = schema.type;
   if (type === undefined) {
     if (schema.properties !== undefined || schema.items !== undefined) {
@@ -171,6 +176,17 @@ function emitSchema(emitter: Emitter, value: Json | undefined, pointer: string):
   }
   if (type === 'object') return emitObject(emitter, schema, pointer);
   throw new UnsupportedContractError(child(pointer, 'type'), `unsupported type "${type}"`);
+}
+
+/** `anyOf` / `oneOf` as a TypeScript union. Structure beside it would narrow the members, so it is refused. */
+function emitUnion(emitter: Emitter, schema: JsonObject, name: 'anyOf' | 'oneOf', pointer: string): string {
+  const beside = Object.keys(schema).filter((k) => k !== name && STRUCTURAL.has(k));
+  if (beside.length > 0) throw new UnsupportedContractError(pointer, `${name} beside ${beside.join(', ')}`);
+  const members = schema[name];
+  if (!Array.isArray(members) || members.length === 0) {
+    throw new UnsupportedContractError(child(pointer, name), 'empty or non-array union');
+  }
+  return members.map((member, i) => `(${emitSchema(emitter, member, child(pointer, name, i))})`).join(' | ');
 }
 
 function emitObject(emitter: Emitter, schema: JsonObject, pointer: string): string {

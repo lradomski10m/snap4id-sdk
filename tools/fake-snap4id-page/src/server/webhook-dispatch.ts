@@ -5,7 +5,7 @@
  * resent byte-identical; the signature headers are made per attempt. Backoff starts at 1 s and doubles to 30 s;
  * 5xx, other 4xx, network errors and timeouts retry. `fetch`, `sleep` and the clock are injectable.
  */
-import { serializeJobPaidEvent } from '@snap4id-sdk/partner-api/contract';
+import { serializeJobPaidEvent, type JobPaidEventFields } from '@snap4id-sdk/partner-api/contract';
 import { signWebhook } from '@snap4id-sdk/embed-protocol/node';
 import type { StoredJob, WebhookDeliveryState } from './jobs';
 import type { WebhookSigningKey } from './webhook-keys';
@@ -51,6 +51,21 @@ export interface WebhookDispatcher {
   reset(): void;
 }
 
+/** Who took the payment and when: the partner's unlock, or the user's own payment (`snap4id`, no payment ref). */
+function eventFields(job: StoredJob, fallbackTime: string): JobPaidEventFields {
+  const base = { job_id: job.jobId, order_code: job.orderCode };
+  if (job.payment?.provider === 'stripe') {
+    return { ...base, paid_at: job.payment.data.verified_at ?? fallbackTime, payment: 'snap4id', payment_ref: null };
+  }
+  const data = job.payment?.data;
+  return {
+    ...base,
+    paid_at: data?.unlocked_at ?? fallbackTime,
+    payment: 'partner',
+    payment_ref: data?.unlock_payment_ref ?? '',
+  };
+}
+
 const isFinal = (state: WebhookDeliveryState | undefined): boolean =>
   state?.status === 'delivered' || state?.status === 'dropped' || state?.status === 'exhausted';
 
@@ -92,13 +107,7 @@ export function createWebhookDispatcher(options: DispatcherOptions): WebhookDisp
   }
 
   async function deliver(job: StoredJob, url: string, signal: AbortSignal): Promise<void> {
-    const data = job.payment?.data;
-    const body = serializeJobPaidEvent({
-      job_id: job.jobId,
-      payment_ref: data?.unlock_payment_ref ?? '',
-      order_code: job.orderCode,
-      paid_at: data?.unlocked_at ?? new Date(now()).toISOString(),
-    });
+    const body = serializeJobPaidEvent(eventFields(job, new Date(now()).toISOString()));
     const startedAt = now();
     let attempts = 0;
     let delay = WEBHOOK_INITIAL_DELAY_MS;

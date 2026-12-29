@@ -4,7 +4,6 @@ description: Let Snap4ID check your store purchases - what Snap4ID needs to know
 documents: [purchase-verifier, app-embed]
 sidebar:
   label: Snap4ID checks purchases
-  order: 1
 ---
 
 When Snap4ID checks purchases you run no server. Your app hands the store receipt to the page; the page posts it to

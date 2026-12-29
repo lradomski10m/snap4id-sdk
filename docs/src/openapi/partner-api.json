@@ -3,7 +3,7 @@
   "info": {
     "title": "Partner API",
     "version": "1.0.0",
-    "description": "Server-to-server API between your backend and Snap4ID: unlock a job after you verified a store purchase, read a\njob and its files, and receive the signed `job.paid` webhook. Server-side only: requests are signed with your\nEd25519 private key, which never leaves your backend. `@snap4id-sdk/partner-api` signs, retries and parses for you;\nthese pages are the wire contract. The OpenAPI document ships in the SDK repository under `contracts/`.\n\n## Errors\n\nErrors are `{ \"error\": { \"code\": \"<code>\" } }`. `5XX` answers are retryable with a fresh request id. A job is\nvisible only to the partner that embedded it; anything else answers `404 not_found`, exactly like a missing job.\n\n## Request signing\n\nEvery request except `GET /api/v1/partner/webhook-keys` carries five headers: `x-partner-id`, `x-key-id`, `x-timestamp`, `x-request-id`, `x-signature`.\nThe signature is Ed25519, base64 (standard, padded), over these fields joined by \\n (LF), UTF-8, no trailing newline:\n\n1. partner_id (x-partner-id)\n2. key_id (x-key-id)\n3. METHOD (upper case)\n4. path (request target up to the first \"?\", not normalised)\n5. timestamp (x-timestamp, verbatim)\n6. request_id (x-request-id, verbatim)\n7. body_sha256 (lower-case hex SHA-256 of the raw body bytes; empty body: SHA-256 of \"\")\n\nTimestamp skew at most 5 minutes; a request id is accepted once within 10 minutes;\nbody at most 128 KiB. A failure answers `401 unauthorized` (the reason is only in Snap4ID's logs).\n\n## Webhook signing\n\n`job.paid` deliveries carry `x-snap4id-key-id`, `x-timestamp`, `x-signature`. The signature is Ed25519, base64 (standard, padded),\nover these fields joined by \\n (LF), UTF-8, no trailing newline:\n\n1. key_id (x-snap4id-key-id)\n2. timestamp (x-timestamp, verbatim)\n3. body_sha256 (lower-case hex SHA-256 of the raw body bytes)\n\nSkew at most 5 minutes. Delivery is retried for 72 hours; answer\n`410` only to stop an event for good. Keys: `GET /api/v1/partner/webhook-keys`."
+    "description": "Server-to-server API between your backend and Snap4ID: unlock a job after you verified a store purchase (or, on\nyour website, gave the user a grant), read a job and its files, and receive the signed `job.paid` webhook.\nServer-side only: requests are signed with your\nEd25519 private key, which never leaves your backend. `@snap4id-sdk/partner-api` signs, retries and parses for you;\nthese pages are the wire contract. The OpenAPI document ships in the SDK repository under `contracts/`.\n\n## Errors\n\nErrors are `{ \"error\": { \"code\": \"<code>\" } }`. `5XX` answers are retryable with a fresh request id. A job is\nvisible only to the partner that embedded it; anything else answers `404 not_found`, exactly like a missing job.\n\n## Request signing\n\nEvery request except `GET /api/v1/partner/webhook-keys` carries five headers: `x-partner-id`, `x-key-id`, `x-timestamp`, `x-request-id`, `x-signature`.\nThe signature is Ed25519, base64 (standard, padded), over these fields joined by \\n (LF), UTF-8, no trailing newline:\n\n1. partner_id (x-partner-id)\n2. key_id (x-key-id)\n3. METHOD (upper case)\n4. path (request target up to the first \"?\", not normalised)\n5. timestamp (x-timestamp, verbatim)\n6. request_id (x-request-id, verbatim)\n7. body_sha256 (lower-case hex SHA-256 of the raw body bytes; empty body: SHA-256 of \"\")\n\nTimestamp skew at most 5 minutes; a request id is accepted once within 10 minutes;\nbody at most 128 KiB. A failure answers `401 unauthorized` (the reason is only in Snap4ID's logs).\n\n## Webhook signing\n\n`job.paid` deliveries carry `x-snap4id-key-id`, `x-timestamp`, `x-signature`. The signature is Ed25519, base64 (standard, padded),\nover these fields joined by \\n (LF), UTF-8, no trailing newline:\n\n1. key_id (x-snap4id-key-id)\n2. timestamp (x-timestamp, verbatim)\n3. body_sha256 (lower-case hex SHA-256 of the raw body bytes)\n\nSkew at most 5 minutes. Delivery is retried for 72 hours; answer\n`410` only to stop an event for good. Keys: `GET /api/v1/partner/webhook-keys`."
   },
   "servers": [
     {
@@ -14,7 +14,7 @@
   "tags": [
     {
       "name": "Jobs",
-      "description": "Unlock a job after your backend verified the store purchase, and read a job and its files."
+      "description": "Unlock a job after your backend verified the store purchase or, on your website, gave a grant; read a job and its files."
     },
     {
       "name": "Webhook keys",
@@ -28,8 +28,8 @@
         "tags": [
           "Jobs"
         ],
-        "summary": "Unlock a job after a verified store purchase",
-        "description": "Marks the job `paid` for a store purchase bound to one of its `payment_ref`s. Checks, in order: signature (`401`) → body (`400 invalid_request`) → job ownership (`404 not_found`) → `payment_ref` issued for this job (`400 payment_ref_mismatch`) → `product_id` is one of the partner's products (`400 unknown_product`) → `environment` allowed in this deployment and consistent with `platform` (`400 environment_not_allowed`) → `transaction_id` never used for another job (`409 transaction_already_used`) → job not already paid by another transaction (`409 already_paid`: the transaction stays consumed and the partner refunds it) → job payable (`409 job_not_payable`). **Idempotent:** the same `(job, transaction_id)` again answers the same `200` body. `price` is optional and requires `price_source` (and vice versa). `receipt` is stored for audit only (≤ 65536 bytes of serialised JSON); request body ≤ 131072 bytes, `content-type: application/json`. Served during maintenance.",
+        "summary": "Unlock a job after a verified store purchase or, on web, with a grant",
+        "description": "Marks the job `paid` for a store purchase (or, on web, a grant) bound to one of its `payment_ref`s. Checks, in order: signature (`401`) → body (`400 invalid_request`) → job ownership (`404 not_found`) → `payment_ref` issued for this job (`400 payment_ref_mismatch`) → `platform` belongs to where the job was created, `web` only for a web job (`400 invalid_platform`) → (app platforms) `product_id` is one of the partner's products (`400 unknown_product`) → `environment` allowed in this deployment and consistent with `platform` (`400 environment_not_allowed`) → `transaction_id` never used for another job (`409 transaction_already_used`) → job not already paid by another transaction (`409 already_paid`; in an app the transaction stays consumed and the partner refunds it) → job payable (`409 job_not_payable`). **Idempotent:** the same `(job, transaction_id)` again answers the same `200` body. **Web** (`platform: web`): `transaction_id` is your own id of the grant, unique within your account; there is no `product_id` and no `receipt`. A grant answered `already_paid` was not used and is free for another photo. `price` is optional and requires `price_source` (and vice versa). `receipt` is stored for audit only (≤ 65536 bytes of serialised JSON); request body ≤ 131072 bytes, `content-type: application/json`. Served during maintenance.",
         "security": [
           {
             "partnerId": [],
@@ -73,6 +73,14 @@
                     },
                     "price_source": "store"
                   }
+                },
+                "web": {
+                  "value": {
+                    "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+                    "platform": "web",
+                    "transaction_id": "grant-8841",
+                    "environment": "production"
+                  }
                 }
               }
             }
@@ -99,7 +107,7 @@
             }
           },
           "400": {
-            "description": "`invalid_request`, `payment_ref_mismatch`, `unknown_product`, `environment_not_allowed`",
+            "description": "`invalid_request`, `payment_ref_mismatch`, `invalid_platform`, `unknown_product`, `environment_not_allowed`",
             "content": {
               "application/json": {
                 "schema": {
@@ -113,6 +121,7 @@
                           "enum": [
                             "invalid_request",
                             "payment_ref_mismatch",
+                            "invalid_platform",
                             "unknown_product",
                             "environment_not_allowed"
                           ]
@@ -140,6 +149,13 @@
                     "value": {
                       "error": {
                         "code": "payment_ref_mismatch"
+                      }
+                    }
+                  },
+                  "invalid_platform": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_platform"
                       }
                     }
                   },
@@ -512,7 +528,7 @@
           "Webhook keys"
         ],
         "summary": "A job was paid (sent to your webhook URL)",
-        "description": "Sent once per job (at-least-once delivery) after the unlock. Verify: look up `x-snap4id-key-id` in `GET /api/v1/partner/webhook-keys`, check |now − `x-timestamp`| ≤ 300000 ms, verify `x-signature` over the canonical string built from the raw body (see the signing section of the overview), then dedupe by `event_id`. Retried with exponential backoff for up to 259200000 ms after `paid_at` (fresh timestamp/signature per attempt, same body). A failing webhook never affects the job.",
+        "description": "Sent once per job (at-least-once delivery) after it is paid (your unlock, or a Stripe payment on your website). Verify: look up `x-snap4id-key-id` in `GET /api/v1/partner/webhook-keys`, check |now − `x-timestamp`| ≤ 300000 ms, verify `x-signature` over the canonical string built from the raw body (see the signing section of the overview), then dedupe by `event_id`. Retried with exponential backoff for up to 259200000 ms after `paid_at` (fresh timestamp/signature per attempt, same body). A failing webhook never affects the job.",
         "security": [],
         "parameters": [
           {
@@ -562,9 +578,10 @@
                     "event_id": "3b494732-257b-5290-bd93-33a64be78a6f",
                     "type": "job.paid",
                     "job_id": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
-                    "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
                     "order_code": "7K3M9Q",
-                    "paid_at": "2026-11-24T12:00:00.000Z"
+                    "paid_at": "2026-11-24T12:00:00.000Z",
+                    "payment": "partner",
+                    "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962"
                   }
                 }
               }
@@ -595,86 +612,150 @@
   "components": {
     "schemas": {
       "UnlockRequest": {
-        "type": "object",
-        "properties": {
-          "payment_ref": {
-            "type": "string",
-            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-            "description": "payment_ref bound into the store purchase"
-          },
-          "platform": {
-            "type": "string",
-            "enum": [
-              "ios",
-              "android",
-              "test"
-            ]
-          },
-          "product_id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256,
-            "description": "Store product id"
-          },
-          "transaction_id": {
-            "type": "string",
-            "pattern": "^[\\x20-\\x7e]{1,128}$",
-            "description": "Store transaction / order id (1..128 printable)"
-          },
-          "original_transaction_id": {
-            "type": "string",
-            "pattern": "^[\\x20-\\x7e]{1,128}$"
-          },
-          "environment": {
-            "type": "string",
-            "enum": [
-              "production",
-              "sandbox",
-              "xcode",
-              "test"
-            ]
-          },
-          "price": {
+        "anyOf": [
+          {
             "type": "object",
             "properties": {
-              "amount_minor": {
-                "type": "integer",
-                "minimum": 0,
-                "description": "Amount in minor units (e.g. grosze)"
-              },
-              "currency": {
+              "payment_ref": {
                 "type": "string",
-                "pattern": "^[A-Z]{3}$",
-                "description": "ISO 4217, upper case (e.g. PLN)"
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "description": "payment_ref bound into the store purchase"
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "ios",
+                  "android",
+                  "test"
+                ]
+              },
+              "product_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "Store product id"
+              },
+              "transaction_id": {
+                "type": "string",
+                "pattern": "^[\\x20-\\x7e]{1,128}$",
+                "description": "Store transaction / order id (1..128 printable)"
+              },
+              "original_transaction_id": {
+                "type": "string",
+                "pattern": "^[\\x20-\\x7e]{1,128}$"
+              },
+              "environment": {
+                "type": "string",
+                "enum": [
+                  "production",
+                  "sandbox",
+                  "xcode",
+                  "test"
+                ]
+              },
+              "price": {
+                "type": "object",
+                "properties": {
+                  "amount_minor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Amount in minor units (e.g. grosze)"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "ISO 4217, upper case (e.g. PLN)"
+                  }
+                },
+                "required": [
+                  "amount_minor",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "description": "Store price (optional)"
+              },
+              "price_source": {
+                "type": "string",
+                "enum": [
+                  "store",
+                  "host"
+                ],
+                "description": "Required with price"
+              },
+              "receipt": {
+                "description": "Raw store receipt, audit only (≤ 64 KiB serialised)"
               }
             },
             "required": [
-              "amount_minor",
-              "currency"
+              "payment_ref",
+              "platform",
+              "product_id",
+              "transaction_id",
+              "environment"
             ],
-            "additionalProperties": false,
-            "description": "Store price (optional)"
+            "additionalProperties": false
           },
-          "price_source": {
-            "type": "string",
-            "enum": [
-              "store",
-              "host"
+          {
+            "type": "object",
+            "properties": {
+              "payment_ref": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+                "description": "payment_ref of the purchase.request"
+              },
+              "platform": {
+                "type": "string",
+                "const": "web"
+              },
+              "transaction_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+                "description": "The partner's own id of the grant (one grant unlocks one photo; no personal data)"
+              },
+              "environment": {
+                "type": "string",
+                "enum": [
+                  "production",
+                  "sandbox"
+                ],
+                "description": "'production' (billed) | 'sandbox' (not billed)"
+              },
+              "price": {
+                "type": "object",
+                "properties": {
+                  "amount_minor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Amount in minor units (e.g. grosze)"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "ISO 4217, upper case (e.g. PLN)"
+                  }
+                },
+                "required": [
+                  "amount_minor",
+                  "currency"
+                ],
+                "additionalProperties": false,
+                "description": "The partner's price (optional, reporting only)"
+              },
+              "price_source": {
+                "type": "string",
+                "const": "host",
+                "description": "Required with price"
+              }
+            },
+            "required": [
+              "payment_ref",
+              "platform",
+              "transaction_id",
+              "environment"
             ],
-            "description": "Required with price"
-          },
-          "receipt": {
-            "description": "Raw store receipt, audit only (≤ 64 KiB serialised)"
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "payment_ref",
-          "platform",
-          "product_id",
-          "transaction_id",
-          "environment"
         ],
-        "additionalProperties": false,
         "description": "Partner API unlock request",
         "dependentRequired": {
           "price": [
@@ -847,11 +928,6 @@
             "type": "string",
             "pattern": "^([a-z]{2}-)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           },
-          "payment_ref": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            "description": "payment_ref of the unlocking purchase"
-          },
           "order_code": {
             "type": "string",
             "pattern": "^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{6}$"
@@ -859,19 +935,64 @@
           "paid_at": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$",
-            "description": "Unlock time (ISO 8601)"
+            "description": "Unlock or payment time (ISO 8601)"
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "partner",
+              "snap4id"
+            ],
+            "description": "Who took the payment: 'partner' | 'snap4id' (Stripe)"
+          },
+          "payment_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "payment_ref of the unlock; null exactly when payment is 'snap4id'"
           }
         },
         "required": [
           "event_id",
           "type",
           "job_id",
-          "payment_ref",
           "order_code",
-          "paid_at"
+          "paid_at",
+          "payment",
+          "payment_ref"
         ],
         "additionalProperties": false,
-        "description": "job.paid webhook payload. Serialised once (compact JSON, keys in this order) and sent byte-identical on every attempt; verify the signature over the raw received bytes."
+        "description": "job.paid webhook payload. Serialised once (compact JSON, keys in this order) and sent byte-identical on every attempt; verify the signature over the raw received bytes.",
+        "if": {
+          "properties": {
+            "payment": {
+              "const": "snap4id"
+            }
+          },
+          "required": [
+            "payment"
+          ]
+        },
+        "then": {
+          "properties": {
+            "payment_ref": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "payment_ref": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

@@ -99,8 +99,8 @@ function signedHeaders(sent: RecordedRequest): Record<string, string | undefined
 }
 
 describe('services signing vectors (verbatim copy)', () => {
-  it('is version 1 with positive and negative vectors', () => {
-    expect(vectors.version).toBe(1);
+  it('is version 2 with positive and negative vectors', () => {
+    expect(vectors.version).toBe(2);
     expect(vectors.positive.length).toBeGreaterThan(0);
     expect(vectors.negative.length).toBeGreaterThan(0);
   });

@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { JOB_PAID_EVENT } from '@snap4id-sdk/embed-protocol/node';
 import { validateJobPaidEvent } from './schemas';
-import type { JobPaidEvent } from './types';
+import type { JobPaidEvent, JobPaidPayment } from './types';
 
 /** `uuidv5("urn:snap4id:partner-webhook:job.paid", NAMESPACE_URL)`; the vectors' `event_id.namespace`. */
 export const JOB_PAID_EVENT_NAMESPACE = '8e688780-688c-5f40-a3fe-c0b654b9f8f7' as const;
@@ -34,21 +34,22 @@ export function jobPaidEventId(jobId: string): string {
 }
 
 /** The fields a sender provides; `event_id` and `type` are derived. */
-export type JobPaidEventFields = Omit<JobPaidEvent, 'event_id' | 'type'>;
+export type JobPaidEventFields = Pick<JobPaidEvent, 'job_id' | 'order_code' | 'paid_at'> & JobPaidPayment;
 
 /**
  * The `job.paid` body a sender signs: compact JSON with the keys in the contract's order (`event_id`, `type`,
- * `job_id`, `payment_ref`, `order_code`, `paid_at`). Serialise once and send the same bytes on every attempt.
+ * `job_id`, `order_code`, `paid_at`, `payment`, `payment_ref`). Serialise once and send the same bytes on every attempt.
  * Throws `TypeError` when the resulting event is not a valid `JobPaidEvent` (so a stand-in never sends one).
  */
 export function serializeJobPaidEvent(fields: JobPaidEventFields): string {
-  const event: JobPaidEvent = {
+  const event = {
     event_id: jobPaidEventId(fields.job_id),
     type: JOB_PAID_EVENT,
     job_id: fields.job_id,
-    payment_ref: fields.payment_ref,
     order_code: fields.order_code,
     paid_at: fields.paid_at,
+    payment: fields.payment,
+    payment_ref: fields.payment_ref,
   };
   const valid = validateJobPaidEvent(event);
   if (!valid.ok) {

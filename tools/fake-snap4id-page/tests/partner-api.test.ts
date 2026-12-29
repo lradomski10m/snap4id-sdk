@@ -113,6 +113,7 @@ describe('job.paid dispatcher', () => {
       orderCode: orderCodeFor(jobId),
       expiresAt: new Date(NOW + 1e9).toISOString(),
       paymentRefs: ['3b241101-e2bb-4255-8caf-4136c566a962'],
+      surface: 'app',
       artifacts: [],
       payment: {
         provider: 'host',
@@ -170,7 +171,16 @@ describe('job.paid dispatcher', () => {
     expect(new Set(posts.map((p) => p.body)).size).toBe(1);
     expect(new Set(posts.map((p) => p.headers[WebhookHeaders.timestamp])).size).toBe(3);
     const event = JSON.parse(posts[0]!.body) as Record<string, string>;
-    expect(Object.keys(event)).toEqual(['event_id', 'type', 'job_id', 'payment_ref', 'order_code', 'paid_at']);
+    expect(event.payment).toBe('partner');
+    expect(Object.keys(event)).toEqual([
+      'event_id',
+      'type',
+      'job_id',
+      'order_code',
+      'paid_at',
+      'payment',
+      'payment_ref',
+    ]);
     expect(event.event_id).toBe(jobPaidEventId(job.jobId));
     const keys = [{ key_id: testKeys().webhook.active, public_key_pem: testKeys().webhook.publicKeyPem }];
     for (const post of posts) {

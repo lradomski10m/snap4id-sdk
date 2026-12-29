@@ -2,10 +2,9 @@
 title: Własny kod sklepu
 description: Zakup w sklepie realizowany własnym kodem aplikacji, z zachowaniem potwierdzenia po odblokowaniu i odzyskiwania.
 documents: [app-embed]
-sourceHash: 'efc4912f0273'
+sourceHash: 'ce6220727e96'
 sidebar:
   label: Własny kod sklepu
-  order: 2
 ---
 
 Wbudowany sklep (`purchases: 'built-in'`) obsługuje `expo-iap` za Państwa. Jeśli aplikacja ma już własny kod sklepu,

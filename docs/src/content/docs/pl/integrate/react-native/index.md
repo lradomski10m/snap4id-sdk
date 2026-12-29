@@ -2,14 +2,13 @@
 title: Dodanie komponentu React Native
 description: Najmniejsza działająca integracja - aplikacja Expo z wbudowanym sklepem komponentu - w czterech krokach.
 documents: [app-embed]
-sourceHash: 'fcde2415b2f0'
+sourceHash: 'fd1a3a86ebd6'
 sidebar:
   label: Szybki start
-  order: 1
 ---
 
 :::tip[Na początek]
-- **Wypróbowanie od razu, bez konta:** [przykładowa aplikacja](/pl/try-it/) na Państwa komputerze (symulator iOS
+- **Wypróbowanie od razu, bez konta:** [przykładowa aplikacja](/pl/try-it/#aplikacja-mobilna) na Państwa komputerze (symulator iOS
   lub emulator Androida) z testową stroną Snap4ID i testowym sklepem. Bez zakupów.
 - **Uruchomienie produkcyjne:** [identyfikator partnera](/pl/go-live/onboarding/) od Snap4ID; ta strona łączy
   następnie aplikację z `https://snap4.id`.
@@ -38,7 +37,7 @@ Cały kod źródłowy SDK (pakiety, przykłady i ta dokumentacja) znajduje się 
   `'../src/snap4id'`. Inny nawigator działa tak samo: należy uruchomić klienta i zamontować `<Snap4IdResume>` w
   komponencie głównym, a `<Snap4IdFlow>` renderować na własnym ekranie pełnoekranowym, pod nieprzezroczystym
   nagłówkiem.
-- Decyzja, kto sprawdza zakupy ([wybór konfiguracji](/pl/choose-your-setup/)). Na tej stronie sprawdza je Snap4ID;
+- Decyzja, kto sprawdza zakupy ([wybór konfiguracji aplikacji](/pl/choose-your-setup/)). Na tej stronie sprawdza je Snap4ID;
   dla własnego backendu dochodzi jeden callback (krok 2).
 
 ## 1. Instalacja
@@ -78,7 +77,7 @@ export const snap4id = createSnap4IdClient({
     await snap4id.downloadArtifacts(completion); // copies the files into your app's storage
   },
   onError: (error) => console.warn(error.code, error.message),
-  // Your backend checks receipts? Add onVerifyPurchase: see Set up payments → Your backend.
+  // Your backend checks receipts? Add onVerifyPurchase: see Store purchases → You check: your own backend.
 });
 ```
 
@@ -137,7 +136,7 @@ safe-area): strona nie ma własnej ramki. Otwiera się go z ekranu głównego pr
 otworzyć zlecenie, należy przekazać `jobId`.
 
 Co otrzymuje `onCompleted` i jak pokazywać, zapisywać i udostępniać zapisane pliki:
-[odbiór plików](/pl/how-it-works/receiving-files/#react-native-pomocnik-pobierania-komponentu).
+[pliki](/pl/integrate/react-native/details/#pliki).
 
 ## Wypróbowanie
 
@@ -145,13 +144,13 @@ Integrację można uruchomić w symulatorze na testowej stronie Snap4ID z SDK, z
 w sklepie: [testowy sklep](/pl/test/fake-store/) (dwa małe dodatki tylko dla developmentu w `src/snap4id.ts`, potem
 `npm run fake-page` w kopii repozytorium SDK). Kompletna aplikacja do skopiowania znajduje się w repozytorium SDK w
 [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app):
-[wypróbowanie od razu](/pl/try-it/).
+[wypróbowanie od razu](/pl/try-it/#aplikacja-mobilna).
 
 Mają Państwo już kod sklepu (lub RevenueCat)? Zamiast `'built-in'` proszę użyć
 [własnego kodu sklepu](/pl/integrate/react-native/own-store/). Wszystkie opcje:
 [szczegóły komponentu](/pl/integrate/react-native/details/) i [API komponentu](/pl/reference/component-api/).
 
 :::tip[Następny krok]
-Konfiguracja płatności: [Snap4ID sprawdza zakupy](/pl/set-up-payments/snap4id-checks/) (co przekazać Snap4ID),
+Konfiguracja sprawdzania zakupów: [Snap4ID sprawdza zakupy](/pl/set-up-payments/snap4id-checks/) (co przekazać Snap4ID),
 [nasz serwer weryfikatora](/pl/set-up-payments/our-verifier-server/) lub [własny backend](/pl/set-up-payments/your-backend/).
 :::

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "description": "Canonical host-embedding contract fixture: public embed config, Partner API unlock, purchase verifier API, EmbedConfigSchema as JSON Schema (apps = verifier-config alignment) and the pinned theme-token checksums. Consumers keep verbatim copies.",
+  "version": 3,
+  "description": "Canonical host-embedding contract fixture: public embed config, Partner API unlock, web embedding values, purchase verifier API, EmbedConfigSchema as JSON Schema (apps = verifier-config alignment) and the pinned theme-token checksums. Consumers keep verbatim copies.",
   "spec": "Snap4ID host-embedding contract v1",
   "generated_by": "generated from the server schemas by its contract exporter (checked by the server test suite)",
   "regenerate": "run the contract exporter in the server repository",
@@ -56,6 +56,48 @@
             "ios": "com.example.app.idphoto"
           }
         }
+      },
+      {
+        "name": "web-only-partner-mode",
+        "description": "Website only, the partner takes the payment: no trust_mode, no verifier_url, products {}.",
+        "body": {
+          "partner_id": "demo-partner",
+          "display_name": "Demo Partner",
+          "document": "pl-pkk",
+          "locale": "pl",
+          "done_screen": "photo",
+          "theme": {},
+          "products": {},
+          "web": {
+            "allowed_origins": ["https://portal.example.com", "https://www.portal.example.com"],
+            "payment": "partner"
+          }
+        }
+      },
+      {
+        "name": "app-and-web-snap4id-mode",
+        "description": "Apps (verifier mode) plus a website where the user pays Snap4ID with Stripe.",
+        "body": {
+          "partner_id": "demo-partner",
+          "display_name": "Demo Partner",
+          "document": "pl-pkk",
+          "locale": "pl",
+          "done_screen": "photo",
+          "trust_mode": "verifier",
+          "verifier_url": "https://snap4id.example/verifier",
+          "theme": {
+            "color.accent.primary": "#22c55e",
+            "color.text.onAccent": "#052e16"
+          },
+          "products": {
+            "ios": "com.example.app.idphoto",
+            "android": "com.example.app.idphoto.play"
+          },
+          "web": {
+            "allowed_origins": ["https://portal.example.com", "https://www.portal.example.com"],
+            "payment": "snap4id"
+          }
+        }
       }
     ]
   },
@@ -65,7 +107,7 @@
     "auth": "Partner API request signature (partner-api-signing-vectors.json)",
     "request_schema": "UnlockRequestSchema (src/domain/embed/models.ts)",
     "response_schema": "UnlockResponseSchema (src/domain/embed/models.ts)",
-    "platforms": ["ios", "android", "test"],
+    "platforms": ["ios", "android", "test", "web"],
     "environments": ["production", "sandbox", "xcode", "test"],
     "price_sources": ["store", "host"],
     "price_rule": "price optional; price_source required iff price is present",
@@ -126,6 +168,31 @@
           "product_id": "com.example.app.idphoto",
           "transaction_id": "test-0001",
           "environment": "test"
+        }
+      },
+      {
+        "name": "web-grant",
+        "description": "Website: transaction_id is the partner's grant id. No product_id, no receipt, no price.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "production"
+        }
+      },
+      {
+        "name": "web-grant-with-price",
+        "description": "Website, optional price for reporting; price_source is always host.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "sandbox",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          },
+          "price_source": "host"
         }
       }
     ],
@@ -210,6 +277,87 @@
         },
         "error_code": "invalid_request",
         "http_status": 400
+      },
+      {
+        "name": "web-with-product-id",
+        "description": "A web unlock has no product_id.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "production",
+          "product_id": "com.example.app.idphoto"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "web-with-receipt",
+        "description": "A web unlock has no receipt.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "production",
+          "receipt": {
+            "opaque": "store receipt; format owned by the verifier"
+          }
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "web-grant-id-with-space",
+        "description": "A grant id is letters, digits and . _ : - only.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant 8841",
+          "environment": "production"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "web-grant-id-too-long",
+        "description": "A grant id has at most 128 characters.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+          "environment": "production"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "web-test-environment",
+        "description": "Web environments are production and sandbox.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "test"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
+      },
+      {
+        "name": "web-store-price-source",
+        "description": "price_source is host on web.",
+        "body": {
+          "payment_ref": "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
+          "platform": "web",
+          "transaction_id": "grant-8841",
+          "environment": "production",
+          "price": {
+            "amount_minor": 1999,
+            "currency": "PLN"
+          },
+          "price_source": "store"
+        },
+        "error_code": "invalid_request",
+        "http_status": 400
       }
     ],
     "response_samples": [
@@ -223,6 +371,41 @@
         }
       }
     ]
+  },
+  "web_embed": {
+    "surfaces": ["app", "web"],
+    "create_job": {
+      "params_embed": {
+        "partner_id": "demo-partner",
+        "surface": "web"
+      },
+      "rule": "partner_id and surface are both required"
+    },
+    "platform": "web",
+    "payment_modes": ["partner", "snap4id"],
+    "environments": ["production", "sandbox"],
+    "transaction_id_pattern": "^[A-Za-z0-9._:-]{1,128}$",
+    "allowed_origins_max": 20,
+    "payment_start": {
+      "request_data": {
+        "platform": "web"
+      },
+      "rule": "the answer has payment_ref and no product_id or store_binding"
+    },
+    "job_paid": {
+      "body_keys": [
+        "event_id",
+        "type",
+        "job_id",
+        "order_code",
+        "paid_at",
+        "payment",
+        "payment_ref"
+      ],
+      "payments": ["partner", "snap4id"],
+      "rule": "payment_ref is null exactly when payment is snap4id",
+      "vectors": "partner-webhook-vectors.json"
+    }
   },
   "verifier_api": {
     "method": "POST",
@@ -316,7 +499,7 @@
   },
   "embed_config": {
     "firestore_path": "partners/{partner_id}.embed (control plane)",
-    "schema": "createStrictEmbedConfigSchema({ allowLocalHttp: false }) (src/domain/embed/models.ts), the CLI write schema; the read schema EmbedConfigSchema accepts the same shape with unknown keys stripped",
+    "schema": "createStrictEmbedConfigSchema({ allowLocalHttp: false, allowLocalOrigins: false }) (src/domain/embed/models.ts), the CLI write schema; the read schema EmbedConfigSchema accepts the same shape with unknown keys stripped",
     "json_schema_options": {
       "target": "jsonSchema2019-09",
       "$refStrategy": "none",
@@ -356,7 +539,7 @@
         "trust_mode": {
           "type": "string",
           "enum": ["verifier", "backend"],
-          "description": "Who validates the receipt: 'verifier' | 'backend'"
+          "description": "Who validates the receipt: 'verifier' | 'backend' (required with an app; no effect on web)"
         },
         "verifier_url": {
           "type": "string",
@@ -415,6 +598,28 @@
           "additionalProperties": false,
           "default": {},
           "description": "Store apps of the partner"
+        },
+        "web": {
+          "type": "object",
+          "properties": {
+            "allowed_origins": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "maxItems": 20,
+              "description": "Sites that may embed the page (exact origins)"
+            },
+            "payment": {
+              "type": "string",
+              "enum": ["partner", "snap4id"],
+              "description": "Who takes the payment: 'partner' (signed unlock) | 'snap4id' (Stripe)"
+            }
+          },
+          "required": ["allowed_origins", "payment"],
+          "additionalProperties": false,
+          "description": "Embedding on the partner website"
         },
         "unlock_keys": {
           "type": "array",
@@ -505,17 +710,19 @@
           "description": "Print-sheet promo panel text (replaces the panel; printed upper-cased); absent = environment default copy. Operator-set (CLI); not part of the public config"
         }
       },
-      "required": ["enabled", "document", "locale", "trust_mode"],
+      "required": ["enabled", "document", "locale"],
       "additionalProperties": false,
       "description": "Partner embed onboarding record (partners/{id}.embed, control plane)",
       "$schema": "https://json-schema.org/draft/2019-09/schema#"
     },
     "refinements_not_in_json_schema": [
+      "trust_mode required when an app is configured",
       "verifier_url required when trust_mode is verifier",
       "unlock_keys[].key_id unique",
       "product ids unique across apps.ios and apps.android",
       "allow_sandbox_in_prod_until required (and in the future at write) when allow_sandbox_in_prod is true",
-      "enabled: at least one app and an active key with label partner (backend) / snap4id-verifier (verifier)",
+      "enabled: at least one app or web; an app needs an active key with label partner (backend) / snap4id-verifier (verifier), web.payment partner needs an active key with label partner",
+      "web.allowed_origins[] unique; each an exact lower-case https origin (no path, no wildcard)",
       "public_key_pem is an Ed25519 SPKI PEM; play_public_key is a base64 DER RSA public key",
       "document is a metadata document; locale is a supported lowercase locale",
       "verifier_url and webhook.url are https (http on 127.0.0.1/localhost only when APP_ENV=local)"

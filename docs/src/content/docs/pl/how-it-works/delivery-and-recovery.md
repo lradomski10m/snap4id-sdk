@@ -1,52 +1,49 @@
 ---
-title: Dostarczanie i odzyskiwanie
-description: Jak pliki docierają do aplikacji co najmniej raz, co dzieje się po przerwaniu aplikacji i co musi być idempotentne.
-documents: [app-embed, embed-protocol]
-sourceHash: '3bf0117ca9e0'
+title: Zamknięcie i powrót
+description: Co się dzieje, gdy użytkownik zamknie stronę w połowie, jak wraca do tego samego zdjęcia i dlaczego opłacone zdjęcie nigdy nie ginie.
+documents: [app-embed, embed-protocol, web-embed]
+sourceHash: '5e6d62babf57'
 sidebar:
-  order: 4
+  label: Zamknięcie i powrót
 ---
 
-Opłacone zdjęcie nie może zginąć, nawet jeśli aplikacja zostanie przerwana między płatnością a dostarczeniem.
-Protokół zapewnia dostarczenie co najmniej raz; host przechowuje niewielki zapis każdego zlecenia i zakupu i przy
-kolejnym uruchomieniu kończy przerwaną pracę. Komponent React Native robi to za Państwa; host natywny stosuje te same
-zasady.
+Użytkownicy przełączają aplikacje, zamykają okna i przeładowują strony. W Snap4ID nic nie ginie: zlecenie istnieje **30
+dni**, a otwiera je ponownie jego **identyfikator**.
 
-## Gwarancje
+- **Jeszcze nieopłacone:** użytkownik kontynuuje to samo zdjęcie.
+- **Opłacone:** strona znowu pokazuje pliki i jeszcze raz informuje Państwa, że zdjęcie jest gotowe.
+- **Zamknięte w trakcie płatności:** płatność, która się powiodła, nadal się liczy. Pliki czekają po ponownym otwarciu
+  zlecenia.
 
-- **Dostarczenie co najmniej raz.** `job.completed` jest wysyłane raz na każde załadowanie strony opłaconego
-  zlecenia i ponownie przy każdym jego otwarciu (`/embed/{partnerId}/job/{jobId}`). Należy je zapisywać
-  idempotentnie według `jobId`. Komponent wywołuje `onCompleted`, dopóki nie zakończy się sukcesem, i jeszcze raz,
-  jeśli aplikacja zostanie przerwana między „sukcesem” a jego własnym zapisem.
-- **Zakupy są kończone dopiero po odblokowaniu** i tylko dla zlecenia, które odblokowały.
-- **Odzyskiwanie przy każdym uruchomieniu.** Niezakończone zakupy w sklepie są przejmowane i odblokowywane;
-  opłacone, a niedostarczone zlecenia są ponownie otwierane w ukrytym WebView, aby strona jeszcze raz wysłała
-  `job.completed`. Użytkownik nic nie musi robić.
+Zapamiętać trzeba więc tylko identyfikator zlecenia. Dostają go Państwo zaraz po rozpoczęciu zdjęcia.
 
-## Kopiować, nie linkować
+## W aplikacji
 
-Linki do plików są podpisane i ważne tak długo jak zlecenie: **30 dni**. Pliki, które mają zostać, należy
-skopiować. Link, który wygasł, gdy zlecenie jeszcze istnieje, naprawia ponowne otwarcie zlecenia, które wysyła
-świeże dane `job.completed`. Backend może też skopiować pliki przez `getJob` w Partner API.
+Aplikacja może zostać przerwana w dowolnym momencie, nawet między płatnością a plikami. Dlatego przechowuje niewielki
+zapis swoich zleceń i zakupów, a **przy każdym uruchomieniu** kończy przerwaną pracę. Użytkownik nic nie musi robić.
 
-## Scenariusze przerwania
+- **Zakupy**, które sklep nadal zwraca jako niezakończone, są odblokowywane.
+- **Opłacone zlecenia, których pliki nie są jeszcze zapisane**, są otwierane ponownie w tle i dostarczane.
 
-| Przerwano, gdy… | Przy kolejnym uruchomieniu |
+[Komponent React Native](/pl/integrate/react-native/) robi jedno i drugie; wystarczy wywołać `client.start()` i
+zamontować `<Snap4IdResume>`. Aplikacja natywna stosuje [te same zasady](/pl/integrate/native-app/#co-robi-host). Każdy
+przypadek osobno: [gdy aplikacja zostanie przerwana](/pl/set-up-payments/store-purchases/#gdy-aplikacja-zostanie-przerwana).
+
+Kilku użytkowników na jednym urządzeniu? Zlecenia i zakupy należy przechowywać osobno dla każdego zalogowanego
+użytkownika (w komponencie: osobny `namespace` na użytkownika).
+
+## W serwisie internetowym
+
+| Użytkownik… | Co się dzieje |
 | --- | --- |
-| był otwarty arkusz sklepu | zatwierdzony zakup zostaje znaleziony wśród niezakończonych zakupów sklepu i odblokowany; oczekujący pozostaje oczekujący (do 24 h) |
-| po zapłacie, przed odblokowaniem | zakup jest nadal niezakończony: zostaje odblokowany ponownie (idempotentnie) |
-| po odblokowaniu, przed dostarczeniem | zlecenie zostaje otwarte w tle i dostarczone |
-| w trakcie zapisu plików | dostarczenie tego samego zlecenia przebiega ponownie |
+| zamyka i otwiera ponownie, na tej samej stronie | kontynuuje to samo zdjęcie; skrypt je pamięta |
+| przeładowuje stronę albo wraca na innym urządzeniu | zaczyna nowe zdjęcie, chyba że przekażą Państwo zapisany identyfikator zlecenia |
+| otwiera ponownie po ukończeniu zdjęcia | zaczyna nowe zdjęcie |
 
-## Duplikaty
-
-Drugi zakup dla już opłaconego zlecenia jest zgłaszany jako `duplicate_purchase` **przed** jego zakończeniem, więc
-przerwanie aplikacji może powtórzyć zgłoszenie, ale nigdy go nie zgubi. Każdą zgłoszoną transakcję należy zwrócić raz.
-
-## Kilku użytkowników na jednym urządzeniu
-
-Zlecenia i zakupy należy przechowywać osobno dla każdego zalogowanego użytkownika (w komponencie: osobny
-`namespace` na użytkownika).
+Skrypt nie zapisuje niczego w przeglądarce, bo z jednego komputera korzystają różne osoby. Aby kontynuować po
+przeładowaniu, należy zapisać identyfikator z `onJobCreated` przy użytkowniku i przekazać go jako `jobId` lub
+`data-job-id`. Wszystkie przypadki, także kilka osób na jednej stronie:
+[kontynuowanie zdjęcia](/pl/integrate/web/reference/#kontynuowanie-zdjęcia).
 
 :::tip[Następny krok]
 [Prywatność i zgody](/pl/how-it-works/privacy-and-consent/).

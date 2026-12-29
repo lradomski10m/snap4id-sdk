@@ -11,9 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@snap4id-sdk/embed-protocol": "^1.0.0",
-    "@snap4id-sdk/partner-api": "^1.0.0",
-    "@snap4id-sdk/purchase-verifier": "^1.0.0"
+    "@snap4id-sdk/embed-protocol": "^1.1.0",
+    "@snap4id-sdk/partner-api": "^1.1.0",
+    "@snap4id-sdk/purchase-verifier": "^1.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

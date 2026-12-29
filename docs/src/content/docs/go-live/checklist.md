@@ -1,11 +1,13 @@
 ---
-title: Onboarding and launch checklist
-description: Everything from your first call with Snap4ID to a release build in the stores, in order.
+title: App launch checklist and store review
+description: Everything for a mobile app from your first call with Snap4ID to a release build in the stores, in order.
 documents: [app-embed, embed-protocol, partner-api]
 sidebar:
-  label: Launch checklist
-  order: 1
+  label: Launch checklist and store review
+next: false
 ---
+
+For mobile apps, in order.
 
 ## Onboarding with Snap4ID
 

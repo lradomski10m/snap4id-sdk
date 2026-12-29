@@ -1,12 +1,14 @@
 ---
-title: Lista kontrolna wdrożenia i uruchomienia
-description: Wszystko od pierwszej rozmowy ze Snap4ID do wydania aplikacji w sklepach, po kolei.
+title: Uruchomienie aplikacji i przegląd w sklepie
+description: Lista kontrolna dla aplikacji mobilnej, od pierwszej rozmowy ze Snap4ID do wydania w sklepach, po kolei.
 documents: [app-embed, embed-protocol, partner-api]
-sourceHash: '1f88ac0333fd'
+sourceHash: 'ccd7684d4bf7'
 sidebar:
-  label: Lista kontrolna uruchomienia
-  order: 1
+  label: Lista kontrolna i przegląd w sklepie
+next: false
 ---
+
+Dla aplikacji mobilnych, po kolei.
 
 ## Wdrożenie ze Snap4ID
 

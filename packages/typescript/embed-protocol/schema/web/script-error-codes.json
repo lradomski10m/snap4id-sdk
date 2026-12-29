@@ -1,0 +1,17 @@
+{
+  "origin_not_allowed": {
+    "fatal": true
+  },
+  "embed_unavailable": {
+    "fatal": true
+  },
+  "verification_failed": {
+    "fatal": true
+  },
+  "load_timeout": {
+    "fatal": true
+  },
+  "unlock_not_configured": {
+    "fatal": true
+  }
+}

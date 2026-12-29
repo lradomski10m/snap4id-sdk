@@ -1,17 +1,28 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { PlatformSchema, isJobId, randomUuid, storeBindingFor } from '@snap4id-sdk/embed-protocol';
+import {
+  Platform,
+  PlatformSchema,
+  Surface,
+  WebPayment,
+  isJobId,
+  randomUuid,
+  storeBindingFor,
+} from '@snap4id-sdk/embed-protocol';
 import {
   createMemoryNonceStore,
   verifyRequest,
   type KeyResolver,
   type NonceStore,
 } from '@snap4id-sdk/embed-protocol/node';
+import { faultAnswer, parseFaults, type Fault } from './faults';
 import { loadSampleFiles } from './files';
-import { ClientEvent, JobStatus, JobStore, type HostPayment, type StoredJob } from './jobs';
+import { ClientEvent, JobStatus, JobStore, type JobOrigin, type Payment, type StoredJob } from './jobs';
+import { VERIFIED_HEADER } from '../shared';
 import { DEFAULT_PARTNERS, embedConfigOf, findPartner, keyRegistry, type PartnerTable } from './partners';
 import { checkReceipt, parseVerifierRequest } from './receipts';
 import { partnerJobOf } from './partner-job';
@@ -34,7 +45,7 @@ export interface ServerOptions {
    * `snap4id-verifier`). The verifier stand-in records `verifier.keyId` as `unlocked_by_key_id`.
    */
   testKeys: { partner: PublicKeyRef; verifier: PublicKeyRef; webhook: WebhookSigningKey };
-  /** Partner table; default the built-in `test-verifier` / `test-backend`. */
+  /** Partner table; default the built-in test partners (`defaultPartners`). */
   partners?: PartnerTable;
   /** Key registry for signing v1; default: `testKeys` registered for every active partner of the table. */
   keys?: KeyResolver;
@@ -48,6 +59,10 @@ export interface ServerOptions {
   now?: () => number;
   /** Folder with `index.html` and `page.js`. */
   publicDir?: string;
+  /** Serve HTTPS with this certificate and key (PEM). */
+  tls?: { cert: string; key: string };
+  /** The built website script (`v1.js`); default: the one the build script writes. */
+  webScript?: string;
   /** Test seams of the `job.paid` dispatcher (defaults: global `fetch`, real timers; `now` is shared). */
   webhookFetch?: typeof fetch;
   webhookSleep?: (ms: number, signal: AbortSignal) => Promise<void>;
@@ -69,13 +84,18 @@ const MAX_BODY_BYTES = 1_000_000;
 const PARTNER_ID_RE = /^[\w-]+$/;
 const EMBED_RE = /^\/embed\/([\w-]+)(?:\/job\/([\w-]+))?\/?$/;
 const EMBED_CONFIG_RE = /^\/api\/v1\/embed\/partners\/([^/]+)$/;
-const JOB_RE = /^\/api\/jobs\/([\w-]+)(?:\/(process|payment-start|payment-update|payment-complete))?$/;
+const JOB_RE = /^\/api\/jobs\/([\w-]+)(?:\/(process|payment-start|payment-update|payment-complete|fake-pay))?$/;
 const FILE_RE = /^\/files\/([\w-]+)\/([\w.-]+)$/;
 const UNLOCK_RE = /^\/api\/v1\/partner\/jobs\/([^/]+)\/unlock$/;
 const PARTNER_JOB_RE = /^\/api\/v1\/partner\/jobs\/([^/]+)$/;
 const WEBHOOK_KEYS_PATH = '/api/v1/partner/webhook-keys';
 const VERIFIER_PATH = '/verifier/v1/receipts';
+const WEB_SCRIPT_PATH = '/web-embed/v1.js';
+const WEB_SCRIPT_MAX_AGE_SECONDS = 300;
 const JSON_TYPE = 'application/json; charset=utf-8';
+const JS_TYPE = 'text/javascript; charset=utf-8';
+/** A payment the fake can be told to play in `snap4id` mode. */
+const FakePayOutcome = { paid: 'paid', declined: 'declined' } as const;
 
 type Json = Record<string, unknown>;
 
@@ -168,6 +188,9 @@ export function createServer(options: ServerOptions): FakePageServer {
     const given = Buffer.from(sig);
     return expected.length === given.length && timingSafeEqual(expected, given);
   };
+  let faults: Fault[] = [];
+  const scheme = options.tls ? 'https' : 'http';
+  const webScript = options.webScript ?? fileURLToPath(new URL('../../dist/v1.js', import.meta.url));
   const publicDir = options.publicDir ?? fileURLToPath(new URL('../../public/', import.meta.url));
   // The bundle is a build output: `dist/` is the preferred home (repository checks skip it), `public/` also works.
   const pageScriptCandidates = [
@@ -202,52 +225,98 @@ export function createServer(options: ServerOptions): FakePageServer {
   function servePageScript(res: ServerResponse): void {
     const file = pageScriptCandidates.find((candidate) => existsSync(candidate));
     if (!file) return send(res, 503, 'page.js not built: run the build script', 'text/plain');
-    send(res, 200, readFileSync(file), 'text/javascript; charset=utf-8');
+    send(res, 200, readFileSync(file), JS_TYPE);
   }
 
-  function serveEmbedConfig(res: ServerResponse, partnerId: string, origin: string): void {
+  function serveWebScript(res: ServerResponse): void {
+    if (!existsSync(webScript)) return send(res, 503, 'v1.js not built: run the build script', 'text/plain');
+    res.writeHead(200, { 'content-type': JS_TYPE, 'cache-control': `public, max-age=${WEB_SCRIPT_MAX_AGE_SECONDS}` });
+    res.end(readFileSync(webScript));
+  }
+
+  function serveEmbedConfig(req: IncomingMessage, res: ServerResponse, partnerId: string, origin: string): void {
     const partner = findPartner(partners, safeDecode(partnerId));
     if (!partner || partner.status !== 'active') return sendError(res, 404, 'not_found');
+    // Stands in for App Check, whose failure shows on this request, the first one that needs it.
+    if (partner.failsVerification && req.headers[VERIFIED_HEADER] === undefined) {
+      return sendError(res, 401, 'verification_failed');
+    }
     sendJson(res, 200, embedConfigOf(partner, `${origin}/verifier`));
   }
 
+  /** `{ partnerId, surface }`: the surface must be one the partner has; the server picks who is paid. */
   async function createJob(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const body = parseJson(await readBody(req));
     const partnerId = body?.partnerId;
     if (typeof partnerId !== 'string' || !PARTNER_ID_RE.test(partnerId)) {
       return sendError(res, 400, 'invalid_partner_id');
     }
-    sendJson(res, 201, { jobId: store.create(partnerId, now(), jobTtlMs).jobId });
+    const surface = body?.surface;
+    if (surface !== Surface.app && surface !== Surface.web) return sendError(res, 400, 'invalid_request');
+    const partner = findPartner(partners, partnerId);
+    let origin: JobOrigin | undefined;
+    if (surface === Surface.web) {
+      if (partner?.web && partner.status === 'active') origin = { surface, webPayment: partner.web.payment };
+    } else if (partner?.products) origin = { surface };
+    if (!origin) return sendError(res, 400, 'embed_partner_invalid');
+    sendJson(res, 201, { jobId: store.create(partnerId, now(), jobTtlMs, origin).jobId });
   }
 
-  /** `payment-start { data: { platform } }`: a fresh payment ref per call; earlier refs stay valid. */
+  /** The platform of a payment call, when it fits where the job was made; else the answer is already sent. */
+  function platformOf(job: StoredJob, data: unknown, res: ServerResponse) {
+    const platform = PlatformSchema.safeParse(isRecord(data) ? data.platform : undefined);
+    if (!platform.success) return void sendError(res, 400, 'invalid_request');
+    if ((platform.data === Platform.web) !== (job.surface === Surface.web)) {
+      return void sendError(res, 400, UnlockError.invalidPlatform);
+    }
+    return platform.data;
+  }
+
+  /**
+   * `payment-start { data: { platform } }`: a fresh payment ref per call; earlier refs stay valid. A website in
+   * `snap4id` mode gets a `stripe` payment instead.
+   */
   async function paymentStart(job: StoredJob, req: IncomingMessage, res: ServerResponse): Promise<void> {
     const body = parseJson(await readBody(req));
-    const platform = PlatformSchema.safeParse(isRecord(body?.data) ? body.data.platform : undefined);
-    if (!platform.success) return sendError(res, 400, 'invalid_request');
+    const platform = platformOf(job, body?.data, res);
+    if (!platform) return;
     if (job.status !== JobStatus.processed && job.status !== JobStatus.payment) {
       return sendError(res, 409, 'job_not_payable');
     }
-    const productId = findPartner(partners, job.partnerId)?.products[platform.data];
-    if (!productId) return sendError(res, 409, 'job_not_payable');
+    const partner = findPartner(partners, job.partnerId);
+    const event = job.payment?.data.last_client_event;
+    const last = event ? { last_client_event: event } : {};
     const paymentRef = randomUuid();
-    const binding = storeBindingFor(paymentRef);
     const paymentRefs = [...job.paymentRefs, paymentRef];
-    const payment: HostPayment = {
-      provider: 'host',
-      status: 'started',
-      data: {
-        ...(job.payment?.data.last_client_event ? { last_client_event: job.payment.data.last_client_event } : {}),
-        product_id: productId,
-        payment_ref: paymentRef,
-        store_binding: {
-          app_account_token: binding.appAccountToken,
-          obfuscated_profile_id: binding.obfuscatedProfileId,
+    const start = { ...last, payment_ref: paymentRef, ref_count: paymentRefs.length };
+    let payment: Payment;
+    if (platform === Platform.web) {
+      // A partner switched off since the job was made can't take a payment on it.
+      if (!partner?.web || partner.status !== 'active') return sendError(res, 409, 'job_not_payable');
+      if (job.webPayment === WebPayment.snap4id) {
+        payment = { provider: 'stripe', status: 'started', data: last };
+        store.update({ ...job, status: JobStatus.payment, payment });
+        return sendJson(res, 200, { payment });
+      }
+      payment = { provider: 'host', status: 'started', data: { ...start, platform } };
+    } else {
+      const productId = partner?.products?.[platform];
+      if (!productId) return sendError(res, 409, 'job_not_payable');
+      const binding = storeBindingFor(paymentRef);
+      payment = {
+        provider: 'host',
+        status: 'started',
+        data: {
+          ...start,
+          product_id: productId,
+          store_binding: {
+            app_account_token: binding.appAccountToken,
+            obfuscated_profile_id: binding.obfuscatedProfileId,
+          },
+          platform,
         },
-        platform: platform.data,
-        ref_count: paymentRefs.length,
-      },
-    };
+      };
+    }
     store.update({ ...job, status: JobStatus.payment, paymentRefs, payment });
     sendJson(res, 200, { payment });
   }
@@ -257,10 +326,30 @@ export function createServer(options: ServerOptions): FakePageServer {
     const body = parseJson(await readBody(req));
     const data = isRecord(body?.data) ? body.data : undefined;
     const event = Object.values(ClientEvent).find((e) => e === data?.event);
-    if (!event || !PlatformSchema.safeParse(data?.platform).success) return sendError(res, 400, 'invalid_request');
+    if (!event) return sendError(res, 400, 'invalid_request');
+    if (!platformOf(job, data, res)) return;
     if (!job.payment) return sendError(res, 409, 'job_not_payable');
-    const payment: HostPayment = { ...job.payment, data: { ...job.payment.data, last_client_event: event } };
+    const payment = { ...job.payment, data: { ...job.payment.data, last_client_event: event } } as Payment;
     store.update({ ...job, payment });
+    sendJson(res, 200, { payment });
+  }
+
+  /** `fake-pay { outcome }`: stands in for Stripe, for `snap4id` jobs that started a payment. */
+  async function fakePay(job: StoredJob, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const body = parseJson(await readBody(req));
+    const outcome = Object.values(FakePayOutcome).find((o) => o === body?.outcome);
+    if (!outcome) return sendError(res, 400, 'invalid_request');
+    if (job.payment?.provider !== 'stripe') return sendError(res, 409, 'job_not_payable');
+    if (job.status === JobStatus.paid) return sendJson(res, 200, { payment: job.payment });
+    const paid = outcome === FakePayOutcome.paid;
+    const payment: Payment = {
+      ...job.payment,
+      status: paid ? 'succeeded' : 'failed',
+      data: { ...job.payment.data, ...(paid ? { verified_at: new Date(now()).toISOString() } : {}) },
+    };
+    const next: StoredJob = { ...job, status: paid ? JobStatus.paid : job.status, payment };
+    store.update(next);
+    webhooks.dispatch(next, findPartner(partners, next.partnerId)?.webhookUrl);
     sendJson(res, 200, { payment });
   }
 
@@ -293,6 +382,8 @@ export function createServer(options: ServerOptions): FakePageServer {
         return paymentStart(job, req, res);
       case 'payment-update':
         return paymentUpdate(job, req, res);
+      case 'fake-pay':
+        return fakePay(job, req, res);
       default:
         return paymentComplete(job, req, res);
     }
@@ -317,13 +408,17 @@ export function createServer(options: ServerOptions): FakePageServer {
     send(res, 200, content.bytes, content.mimeType);
   }
 
-  /** Apply an unlock decision's writes, then answer with its body or error. */
-  function finishUnlock(res: ServerResponse, outcome: UnlockOutcome, onPaid: (body: Json) => Json): void {
+  function persist(outcome: UnlockOutcome): void {
     if (outcome.write) {
       const write = outcome.write;
       store.record(write.key, write.entry, 'job' in write ? write.job : undefined);
       if ('job' in write) webhooks.dispatch(write.job, findPartner(partners, write.job.partnerId)?.webhookUrl);
     }
+  }
+
+  /** Apply an unlock decision's writes, then answer with its body or error. */
+  function finishUnlock(res: ServerResponse, outcome: UnlockOutcome, onPaid: (body: Json) => Json): void {
+    persist(outcome);
     if (!outcome.ok) return sendError(res, outcome.status, outcome.code);
     sendJson(res, 200, onPaid(outcome.body));
   }
@@ -371,6 +466,14 @@ export function createServer(options: ServerOptions): FakePageServer {
     const request = parseUnlockBody(rawBody);
     if (!request) return sendError(res, 400, UnlockError.invalidRequest);
     const id = safeDecode(jobId);
+    const fault = faults.shift();
+    if (fault?.delayMs) await new Promise((resolve) => setTimeout(resolve, fault.delayMs));
+    const refusal = fault && faultAnswer(fault);
+    if (refusal) {
+      log(`unlock ${id}: fault ${refusal.status} ${refusal.code}`);
+      if (fault.drop) return void res.destroy();
+      return sendError(res, refusal.status, refusal.code);
+    }
     const outcome = decideUnlock({
       partnerId: caller.partnerId,
       keyId: caller.keyId,
@@ -382,7 +485,10 @@ export function createServer(options: ServerOptions): FakePageServer {
       now: now(),
     });
     if (!outcome.ok) log(`unlock ${id}: ${outcome.code}`);
-    finishUnlock(res, outcome, (body) => body);
+    if (!fault?.drop) return finishUnlock(res, outcome, (body) => body);
+    // The unlock happens and its answer is lost.
+    persist(outcome);
+    res.destroy();
   }
 
   /** `GET /api/v1/partner/jobs/{id}`: signed like unlock; a missing and a foreign job answer the same `404`. */
@@ -434,11 +540,12 @@ export function createServer(options: ServerOptions): FakePageServer {
     const method = req.method ?? 'GET';
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
-    const origin = `http://${req.headers.host ?? `${DEFAULT_HOST}:${options.port ?? 0}`}`;
+    const origin = `${scheme}://${req.headers.host ?? `${DEFAULT_HOST}:${options.port ?? 0}`}`;
     if (method === 'GET' && EMBED_RE.test(path)) return servePage(res);
     if (method === 'GET' && path === '/page.js') return servePageScript(res);
+    if (method === 'GET' && path === WEB_SCRIPT_PATH) return serveWebScript(res);
     const configMatch = EMBED_CONFIG_RE.exec(path);
-    if (method === 'GET' && configMatch) return serveEmbedConfig(res, configMatch[1] as string, origin);
+    if (method === 'GET' && configMatch) return serveEmbedConfig(req, res, configMatch[1] as string, origin);
     if (method === 'POST' && path === '/api/jobs') return createJob(req, res);
     const jobMatch = JOB_RE.exec(path);
     if (jobMatch) return handleJobRoute(method, jobMatch, req, res, origin);
@@ -458,23 +565,31 @@ export function createServer(options: ServerOptions): FakePageServer {
     if (method === 'GET' && partnerJobMatch) return handlePartnerJob(partnerJobMatch[1] as string, req, res, origin);
     if (method === 'GET' && path === WEBHOOK_KEYS_PATH) return serveWebhookKeys(res);
     if (method === 'POST' && path === VERIFIER_PATH) return handleVerifier(req, res);
+    if (method === 'POST' && path === '/test/faults') {
+      const queued = parseFaults(parseJson(await readBody(req)));
+      if (!queued) return sendError(res, 400, 'invalid_request');
+      faults.push(...queued);
+      return sendJson(res, 200, { ok: true, queued: faults.length });
+    }
     if (method === 'POST' && path === '/test/reset') {
       webhooks.reset();
       store.clear();
+      faults = [];
       if (!options.nonces) nonces = createMemoryNonceStore();
       return sendJson(res, 200, { ok: true });
     }
     sendError(res, 404, 'not_found');
   }
 
-  const server = createHttpServer((req, res) => {
+  const handle = (req: IncomingMessage, res: ServerResponse): void => {
     route(req, res).catch((error: unknown) => {
       if (res.headersSent) return void res.end();
       if (error instanceof HttpError) return sendError(res, error.status, error.code);
       log(`internal error: ${error instanceof Error ? error.message : String(error)}`);
       sendError(res, 500, 'internal');
     });
-  });
+  };
+  const server: Server = options.tls ? createHttpsServer(options.tls, handle) : createHttpServer(handle);
 
   return {
     server,
@@ -485,7 +600,7 @@ export function createServer(options: ServerOptions): FakePageServer {
         server.once('error', reject);
         server.listen(options.port ?? 0, options.host ?? DEFAULT_HOST, () => {
           const { port } = server.address() as AddressInfo;
-          resolve({ port, url: `http://${options.host ?? DEFAULT_HOST}:${port}` });
+          resolve({ port, url: `${scheme}://${options.host ?? DEFAULT_HOST}:${port}` });
         });
       }),
     close: () =>

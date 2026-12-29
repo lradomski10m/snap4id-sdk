@@ -19,15 +19,15 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { COMPONENT_ERROR_NOTES, ERROR_NOTES, PARTNER_API_NOTES, VERIFIER_NOTES } from './reference-notes/errors.mjs';
-import { FORMATS, MESSAGE_DOCS } from './reference-notes/messages.mjs';
-import { ERRORS_PL, FORMATS_PL, MESSAGE_DOCS_PL } from './reference-notes/pl.mjs';
+import { FORMATS, MESSAGE_DOCS, WEB_MESSAGE_DOCS } from './reference-notes/messages.mjs';
+import { ERRORS_PL, FORMATS_PL, MESSAGE_DOCS_PL, WEB_MESSAGE_DOCS_PL } from './reference-notes/pl.mjs';
 import { sourceHash } from '../src/i18n.mjs';
 import { CODE_SAMPLES, TAGS } from './reference-notes/partner-api.mjs';
 
 const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(site, '..');
 const docs = join(site, 'src/content/docs');
-const PACKAGES = ['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier'];
+const PACKAGES = ['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier', 'web-embed'];
 
 function packageDir(name) {
   for (const candidate of [join(root, 'packages', name), join(root, 'packages', 'typescript', name)]) {
@@ -181,9 +181,9 @@ const generatedNote = (source, mdx) => {
 
 function versions() {
   const packages = Object.fromEntries(PACKAGES.map((n) => [n, readJson(join(packageDir(n), 'package.json')).version]));
-  const messages = readFileSync(join(packageDir('embed-protocol'), 'src/messages.ts'), 'utf8');
-  const protocol = messages.match(/PROTOCOL_VERSION\s*=\s*'([^']+)'/)?.[1];
-  if (!protocol) fail('PROTOCOL_VERSION not found in embed-protocol src/messages.ts');
+  const constants = readFileSync(join(packageDir('embed-protocol'), 'src/constants.ts'), 'utf8');
+  const protocol = constants.match(/PROTOCOL_VERSION\s*=\s*'([^']+)'/)?.[1];
+  if (!protocol) fail('PROTOCOL_VERSION not found in embed-protocol src/constants.ts');
   return JSON.stringify({ protocol, packages }, null, 2) + '\n';
 }
 
@@ -228,14 +228,31 @@ const TEXT = {
       },
     },
     noFields: 'No fields: the payload is `{}`.',
+    web: (p) => [
+      '## Website',
+      '',
+      `On your website the Snap4ID page runs in an iframe, and the [\`v1.js\` script or the React component](${p}/integrate/web/)`,
+      'is the host: they send and read everything below, so you write none of it. The page and the script first exchange three',
+      'plain objects, then the same envelopes as above, always between exact origins.',
+      '',
+      '`job.created`, `job.completed`, `stepChanged`, `canGoBack`, `close`, `error`, `back` and `consent.changed` are the',
+      'same as above. `price.result`, `artifact.save` and `artifact.share` are not used. These are new or different:',
+    ],
+    webGroups: { frames: 'Handshake', 'page-to-host': 'Page → script', 'host-to-page': 'Script → page' },
     receipts: ['## Receipts', '', 'The `receipt` of a successful `purchase.result`, discriminated on `kind`.'],
     formats: ['## Formats', '', 'Named string formats used in the tables above.', '', '| Format | Rule | Example |'],
     errorsTitle: 'Error codes',
     errorsDescription:
       'Every error code a partner integration can see (bridge, component, purchase verifier, Partner API) and what to do.',
     errorsIntro: [
-      'Four places report a code. Your app sees the first two (`onError` of the React Native component, or `error`',
-      'messages on a native bridge); your backend sees the last two. A **fatal** code ends the session.',
+      '**In an app:** `onError` of the React Native component (or `error` messages on a native bridge) gets the bridge and',
+      'component codes. A server that checks purchases sees those of the purchase verifier and the Partner API.',
+      '',
+      '**On a website:** the script\u2019s own codes are in [the web script](/integrate/web/reference/#errors). It passes on',
+      'the codes that the page sends in the [bridge `error` message](#bridge-error-message), and your server sees those of',
+      'the [Partner API](#partner-api).',
+      '',
+      'A **fatal** code ends the session.',
     ],
     bridgeHead: [
       '## Bridge `error` message',
@@ -300,6 +317,17 @@ const TEXT = {
       },
     },
     noFields: 'Brak pól: `payload` to `{}`.',
+    web: (p) => [
+      '## Strona internetowa',
+      '',
+      `W serwisie internetowym strona Snap4ID działa w ramce (iframe), a hostem jest [skrypt \`v1.js\` lub komponent React](${p}/integrate/web/):`,
+      'to one wysyłają i odczytują wszystko poniżej, więc nie trzeba tego pisać. Strona i skrypt najpierw wymieniają trzy zwykłe',
+      'obiekty, a potem takie same koperty jak powyżej, zawsze między dokładnie określonymi originami.',
+      '',
+      '`job.created`, `job.completed`, `stepChanged`, `canGoBack`, `close`, `error`, `back` i `consent.changed` są takie same',
+      'jak powyżej. `price.result`, `artifact.save` i `artifact.share` nie są używane. Nowe lub inne są:',
+    ],
+    webGroups: { frames: 'Handshake', 'page-to-host': 'Strona → skrypt', 'host-to-page': 'Skrypt → strona' },
     receipts: ['## Potwierdzenia zakupu', '', '`receipt` w udanym `purchase.result`, rozróżniane polem `kind`.'],
     formats: [
       '## Formaty',
@@ -312,8 +340,14 @@ const TEXT = {
     errorsDescription:
       'Każdy kod błędu, który może zobaczyć integracja partnera (mostek, komponent, weryfikator zakupów, Partner API), i co z nim zrobić.',
     errorsIntro: [
-      'Kody zgłaszane są w czterech miejscach. Aplikacja widzi dwa pierwsze (`onError` komponentu React Native lub',
-      'wiadomości `error` w natywnym mostku), backend dwa ostatnie. Kod **krytyczny** kończy sesję.',
+      '**W aplikacji:** `onError` komponentu React Native (lub wiadomości `error` w natywnym mostku) dostaje kody mostka i',
+      'komponentu. Serwer, który sprawdza zakupy, widzi kody weryfikatora zakupów i Partner API.',
+      '',
+      '**W serwisie internetowym:** kody samego skryptu opisuje [skrypt dla serwisów](/pl/integrate/web/reference/#błędy).',
+      'Skrypt przekazuje też kody, które strona wysyła w [wiadomości mostka `error`](#wiadomość-mostka-error), a Państwa',
+      'serwer widzi kody [Partner API](#partner-api).',
+      '',
+      'Kod **krytyczny** kończy sesję.',
     ],
     bridgeHead: [
       '## Wiadomość mostka `error`',
@@ -360,10 +394,11 @@ const TEXT = {
 const NOTES = {
   en: {
     messages: MESSAGE_DOCS,
+    web: WEB_MESSAGE_DOCS,
     formats: {},
     errors: { ERROR_NOTES, COMPONENT_ERROR_NOTES, VERIFIER_NOTES, PARTNER_API_NOTES },
   },
-  pl: { messages: MESSAGE_DOCS_PL, formats: FORMATS_PL, errors: ERRORS_PL },
+  pl: { messages: MESSAGE_DOCS_PL, web: WEB_MESSAGE_DOCS_PL, formats: FORMATS_PL, errors: ERRORS_PL },
 };
 
 // --- bridge messages -------------------------------------------------------------------------------------------
@@ -385,14 +420,67 @@ function fieldTable(list, describe, t) {
 }
 
 // The English entry with the locale's text over it; a locale entry must cover every text the English one has.
-function localized(lang, key) {
-  const en = MESSAGE_DOCS[key];
+function localized(lang, key, group = 'messages') {
+  const en = NOTES.en[group][key];
   if (lang === 'en') return en;
-  const tr = NOTES[lang].messages[key] ?? fail(`no ${lang} MESSAGE_DOCS entry for ${key}`);
+  const tr = NOTES[lang][group][key] ?? fail(`no ${lang} MESSAGE_DOCS entry for ${key}`);
   for (const field of ['summary', 'badges', 'notes']) if (en[field] && !tr[field]) fail(`${lang} ${key}: no ${field}`);
   for (const path of Object.keys(en.fields ?? {}))
     if (!tr.fields?.[path]) fail(`${lang} ${key}: no description for field ${path}`);
   return { ...en, summary: tr.summary, badges: tr.badges ?? en.badges, notes: tr.notes, fields: tr.fields ?? {} };
+}
+
+// A union of objects as one object: every property, with the values of all variants; required when all require it.
+function mergeVariants(schema) {
+  const variants = schema.oneOf ?? schema.anyOf;
+  if (!variants) return schema;
+  const properties = {};
+  for (const variant of variants)
+    for (const [name, prop] of Object.entries(variant.properties)) {
+      const values = (p) => p.enum ?? (p.const === undefined ? [] : [p.const]);
+      const all = [...new Set([...values(properties[name] ?? {}), ...values(prop)])];
+      properties[name] = all.length > 1 ? { type: prop.type, enum: all } : prop;
+    }
+  const required = Object.keys(properties).filter((name) => variants.every((v) => v.required?.includes(name)));
+  return { type: 'object', properties, required };
+}
+
+function webMessages(lang) {
+  const t = TEXT[lang];
+  const webDir = join(packageDir('embed-protocol'), 'schema/web');
+  const parts = [...t.web(t.prefix), ''];
+  const seen = new Set();
+  for (const [folder, heading] of Object.entries(t.webGroups)) {
+    parts.push(`### ${heading}`, '');
+    const rank = (file) => WEB_MESSAGE_DOCS[`web/${folder}/${file.replace(/\.schema\.json$/, '')}`]?.order ?? 99;
+    const files = readdirSync(join(webDir, folder))
+      .filter((f) => f.endsWith('.schema.json'))
+      .sort((a, b) => rank(a) - rank(b));
+    for (const file of files) {
+      const name = file.replace(/\.schema\.json$/, '');
+      const key = `web/${folder}/${name}`;
+      if (!WEB_MESSAGE_DOCS[key]) fail(`no WEB_MESSAGE_DOCS entry for ${key}`);
+      const meta = localized(lang, key, 'web');
+      seen.add(key);
+      const schema = readJson(join(webDir, folder, file));
+      const list = rows(mergeVariants(schema));
+      const describe = (path) => meta.fields[path] ?? fail(`WEB_MESSAGE_DOCS ${key}: no description for field ${path}`);
+      for (const path of Object.keys(meta.fields))
+        if (!list.some((r) => r.path === path)) fail(`WEB_MESSAGE_DOCS ${key}: field ${path} is not in the schema`);
+      const payload = folder === 'frames' ? meta.example : meta.example.payload;
+      const errors = validate(schema, payload);
+      if (errors.length) fail(`WEB_MESSAGE_DOCS ${key}: example does not match the schema:\n  ${errors.join('\n  ')}`);
+      const { id, replyTo } = meta.example;
+      const example =
+        folder === 'frames' ? payload : { v: 1, id, type: name, payload, ...(replyTo ? { replyTo } : {}) };
+      parts.push(`#### ${code(name)} (web)`, '', meta.summary, '');
+      parts.push(`<p class="s4-meta">${meta.badges.map((b) => `<span>${b}</span>`).join('')}</p>`, '');
+      parts.push(...fieldTable(list, describe, t), '```json', JSON.stringify(example, null, 2), '```', '');
+    }
+  }
+  for (const key of Object.keys(NOTES[lang].web))
+    if (!seen.has(key)) fail(`${lang} WEB_MESSAGE_DOCS ${key}: no such schema`);
+  return parts;
 }
 
 function messages(lang, extra = []) {
@@ -405,8 +493,8 @@ function messages(lang, extra = []) {
     frontmatter(
       t.messagesTitle,
       t.messagesDescription,
-      ['embed-protocol'],
-      ['sidebar:', '  order: 2', 'tableOfContents:', '  maxHeadingLevel: 3', ...extra],
+      ['embed-protocol', 'web-embed'],
+      ['sidebar:', '  order: 2', 'tableOfContents:', '  maxHeadingLevel: 4', ...extra],
     ),
     "import { Tabs, TabItem } from '@astrojs/starlight/components';",
     '',
@@ -481,6 +569,7 @@ function messages(lang, extra = []) {
     }
   }
 
+  parts.push(...webMessages(lang));
   parts.push(...t.receipts, '');
   const receipts = readdirSync(join(schemaDir, 'receipts'))
     .filter((f) => f.endsWith('.schema.json') && f !== 'receipt.schema.json')
@@ -654,8 +743,9 @@ function partnerApi() {
     title: 'Partner API',
     version: source.info.version,
     description: [
-      'Server-to-server API between your backend and Snap4ID: unlock a job after you verified a store purchase, read a',
-      'job and its files, and receive the signed `job.paid` webhook. Server-side only: requests are signed with your',
+      'Server-to-server API between your backend and Snap4ID: unlock a job after you verified a store purchase (or, on',
+      'your website, gave the user a grant), read a job and its files, and receive the signed `job.paid` webhook.',
+      'Server-side only: requests are signed with your',
       'Ed25519 private key, which never leaves your backend. `@snap4id-sdk/partner-api` signs, retries and parses for you;',
       'these pages are the wire contract. The OpenAPI document ships in the SDK repository under `contracts/`.',
       '',

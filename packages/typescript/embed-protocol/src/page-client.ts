@@ -1,3 +1,4 @@
+import { type Surface } from './constants';
 import {
   createWebToHost,
   parseHostToWeb,
@@ -9,20 +10,27 @@ import {
 } from './messages';
 import { PAGE_GLOBAL, SHIM_GLOBAL } from './shim';
 
+export * from './web/frames';
+export * from './web/gate';
+export { openWebTransport, type WebTransport, type WebTransportOptions } from './web/page-transport';
+export * from './web/timeouts';
+
 interface ShimWindow {
   [SHIM_GLOBAL]?: { postMessage(json: string): void; ready(): void };
   [PAGE_GLOBAL]?: { receive(json: string): void };
 }
 
-export interface PageBridge {
-  /** False when no host injected the shim (the page was opened in a plain browser). */
+/** The page's end of the bridge. Generic on the surface: `PageBridge<'web'>` sends and receives the web payloads. */
+export interface PageBridge<S extends Surface = 'app'> {
+  /** False when there is no host: no shim (a plain browser), or a web transport that is closed. */
   readonly available: boolean;
-  send<T extends WebToHostType>(type: T, payload: WebToHostPayload<T>, options?: CreateOptions): string;
+  /** Validates, sends and returns the message id. Throws if the payload does not match the contract. */
+  send<T extends WebToHostType<S>>(type: T, payload: WebToHostPayload<T, S>, options?: CreateOptions<S>): string;
 }
 
-export interface PageBridgeOptions {
+export interface PageBridgeOptions<S extends Surface = 'app'> {
   window: object;
-  onMessage(message: HostToWebMessage): void;
+  onMessage(message: HostToWebMessage<S>): void;
   /** Receives the full parse failure (`kind`, `replyExpected`, `id`) so the page can answer `invalid_message` / `unsupported_protocol`. */
   onInvalid?(failure: ParseFailure, raw: string): void;
   onSent?(json: string): void;
@@ -43,6 +51,18 @@ export interface WaitForHostOptions {
 /** The host shim (`window.Snap4IdHost`) is present now. */
 export function hostPresent(window: object): boolean {
   return (window as ShimWindow)[SHIM_GLOBAL] !== undefined;
+}
+
+export type HostKind = 'app' | 'web' | 'none';
+
+/**
+ * Who is around the page, right now: a host app (its shim is there), a website (the page is in an iframe), or nobody
+ * yet. On `none` a page still waits for a late shim (`waitForHost`) before it concludes "no host".
+ */
+export function detectHost(window: object): HostKind {
+  if (hostPresent(window)) return 'app';
+  const { parent } = window as { parent?: unknown };
+  return parent !== undefined && parent !== null && parent !== window ? 'web' : 'none';
 }
 
 /**
@@ -67,7 +87,7 @@ export function waitForHost(window: object, options: WaitForHostOptions = {}): P
   });
 }
 
-/** The page side of the bridge: what Snap4ID's embed mode (and the fake page) runs inside the host's WebView. */
+/** The page side of the bridge in a host app (`openWebTransport` is the one for a website): what Snap4ID's embed mode (and the fake page) runs inside the host's WebView. */
 export function createPageBridge(options: PageBridgeOptions): PageBridge {
   const win = options.window as ShimWindow;
   const host = win[SHIM_GLOBAL];

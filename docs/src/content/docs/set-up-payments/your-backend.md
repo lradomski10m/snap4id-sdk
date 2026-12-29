@@ -4,7 +4,6 @@ description: You check purchases in your own backend - your app sends the receip
 documents: [app-embed, partner-api, purchase-verifier]
 sidebar:
   label: "You check: your own backend"
-  order: 3
 ---
 
 You check purchases in your own backend, next to your user accounts and purchase records. Your app sends the receipt
@@ -17,18 +16,10 @@ No backend code wanted, only checks on your infrastructure? [You check: our veri
 
 ## 1. Keys and onboarding
 
-1. Generate an Ed25519 key pair; keep the private key in your secret manager.
-
-   ```sh
-   openssl genpkey -algorithm ed25519 -out partner.pem
-   openssl pkey -in partner.pem -pubout -out partner.pub.pem
-   ```
-
-2. Send `partner.pub.pem` (the public half only) and your product ids to Snap4ID; you get a **key id** back.
-3. Optionally give Snap4ID a webhook URL for `job.paid` ([webhooks](/set-up-payments/webhooks/)).
-4. Snap4ID sets your partner configuration to "you check: your own backend".
-
-Rotate by registering a new key, switching to it, then asking Snap4ID to revoke the old one.
+1. [Make a key pair](/backend/#your-keys) and send Snap4ID the public half and your product ids; you get a **key id**
+   back.
+2. Optionally give Snap4ID a webhook URL for `job.paid` ([webhooks](/set-up-payments/webhooks/)).
+3. Snap4ID sets your partner configuration to "you check: your own backend".
 
 ## 2. The app side
 

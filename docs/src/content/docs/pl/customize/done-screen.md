@@ -1,38 +1,50 @@
 ---
-title: Ekran końcowy oraz Zapisz / Udostępnij
-description: Wybór tego, co strona pokazuje po płatności - wszystkie pliki, tylko zdjęcie albo nic - oraz czy oferuje Zapisz i Udostępnij.
-documents: [app-embed, embed-protocol]
-sourceHash: 'ee2a2ddd2ae4'
+title: Ekran końcowy
+description: Co strona pokazuje po zapłacie - wszystkie pliki, tylko zdjęcie albo nic - w aplikacji i w serwisie internetowym, oraz przyciski Zapisz i Udostępnij w aplikacji.
+documents: [app-embed, embed-protocol, web-embed]
+sourceHash: '7587e3eeca85'
 sidebar:
-  label: Ekran końcowy, Zapisz / Udostępnij
-  order: 3
+  label: Ekran końcowy
 ---
 
-Po płatności strona zawsze wysyła do aplikacji **wszystkie** pliki (`job.completed`). Ekran końcowy decyduje tylko o
-tym, co użytkownik zobaczy dalej.
+Ekran końcowy to ostatni krok strony, po opłaceniu zdjęcia. Decyduje tylko o tym, co widzi użytkownik: Państwa kod
+[zawsze dostaje wszystkie pliki](/pl/how-it-works/receiving-files/#co-dostaje-państwa-kod).
 
-| `doneScreen` | Użytkownik widzi | Następnie |
-| --- | --- | --- |
-| `all` | wszystkie pliki w karuzeli, Zapisz / Udostępnij przy każdym, „Wróć” | `close` po naciśnięciu „Wróć” |
-| `photo` (domyślnie) | główne zdjęcie z Zapisz / Udostępnij, „Wróć” | `close` po „Wróć” |
-| `none` | krótki stan „Powrót do aplikacji” | `close` zaraz po `job.completed`: pliki pokazuje Państwa interfejs |
+| Ekran końcowy | Użytkownik widzi |
+| --- | --- |
+| `all` | wszystkie pliki i przycisk „Wróć” |
+| `photo` (domyślnie) | główne zdjęcie i przycisk „Wróć” |
+| `none` | nic: strona zamyka się sama, a zdjęcie pokazują Państwo po swojemu |
 
-Wartość domyślna pochodzi z konfiguracji partnera; aplikacja może ją nadpisać w sesji: React Native
-`<Snap4IdFlow doneScreen="none">`, host natywny `hello.doneScreen`.
+To część Państwa ustawień w Snap4ID: wybór należy podać przy [nadaniu identyfikatora partnera](/pl/go-live/onboarding/).
 
-## Zapisz i Udostępnij
+## W aplikacji
 
-Przyciski Zapisz i Udostępnij pojawiają się tylko dla tego, co aplikacja przyzna w `hello.capabilities`; strona
-wysyła wtedy `artifact.save` / `artifact.share` z `code` pliku, a resztę (biblioteka zdjęć, arkusz udostępniania)
-wykonuje aplikacja.
+Aplikacja może za każdym razem wybrać inny ekran końcowy: `<Snap4IdFlow doneScreen="none">` w React Native, a w dowolnej
+aplikacji natywnej `doneScreen` w wiadomości `hello`.
 
-- React Native: `<Snap4IdFlow capabilities={{ save: true, share: true }}>` (domyślnie oba, jeśli urządzenie je
+### Zapisz i Udostępnij
+
+Strona pokazuje przyciski Zapisz i Udostępnij tylko wtedy, gdy aplikacja na to pozwala. Naciśnięcie wysyła
+`artifact.save` / `artifact.share` z polem `code` pliku, a resztę robi aplikacja: zapis w bibliotece zdjęć albo arkusz
+udostępniania.
+
+- **React Native:** `<Snap4IdFlow capabilities={{ save: true, share: true }}>` (domyślnie oba, jeśli urządzenie je
   obsługuje); komponent zapisuje i udostępnia przez `client.files`.
-- Host natywny: `capabilities: { save, share }` w `hello` (brak ⇒ oba wyłączone), a następnie obsługa obu wiadomości.
+- **Dowolna aplikacja natywna:** `capabilities: { save, share }` w `hello` (brak ⇒ oba wyłączone), a potem obsługa obu
+  wiadomości.
 
-Zapis wymaga uprawnienia do dodawania do biblioteki zdjęć (iOS `NSPhotoLibraryAddUsageDescription`; opcja
-`savePhotosPermission` pluginu konfiguracyjnego Expo).
+Zapis wymaga uprawnienia do dodawania zdjęć do biblioteki (iOS `NSPhotoLibraryAddUsageDescription`; w pluginie Expo
+`savePhotosPermission`).
+
+## W serwisie internetowym
+
+Użytkownik pobiera pliki wprost na stronie. Ekran końcowy wynika wyłącznie z ustawień; skrypt nie ma do tego opcji.
+
+Przy `none` najpierw przychodzi `onCompleted`, a potem strona się zamyka. Aby pokazać pliki, należy skopiować je
+[na serwer](/pl/backend/): użytkownik niczego jeszcze nie pobrał.
 
 :::tip[Następny krok]
-[Testy](/pl/test/fake-store/) integracji.
+[Państwa backend](/pl/backend/), jeśli pliki lub płatności mają trafiać na serwer. W przeciwnym razie
+[identyfikator partnera](/pl/go-live/onboarding/).
 :::
