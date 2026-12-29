@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/web/page-to-host/hello.schema.json",
+  "title": "web, page to host: hello",
+  "description": "Payload of the message `type` on the web surface (the page in an iframe on a partner website).",
+  "type": "object",
+  "properties": {
+    "protocolVersion": {
+      "type": "string",
+      "pattern": "^(\\d+)\\.(\\d+)$"
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "partnerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobId": {
+          "type": "string",
+          "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+        }
+      },
+      "required": [
+        "partnerId"
+      ]
+    },
+    "payment": {
+      "type": "string",
+      "enum": [
+        "partner",
+        "snap4id"
+      ]
+    }
+  },
+  "required": [
+    "protocolVersion",
+    "page",
+    "payment"
+  ]
+}

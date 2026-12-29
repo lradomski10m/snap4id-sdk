@@ -1,9 +1,7 @@
 ---
 title: Agent context
 description: Files that let your coding agent (Claude Code, Codex, Antigravity, Cursor and others) integrate Snap4ID correctly, and how to install them in each agent.
-documents: [app-embed, partner-api]
-sidebar:
-  order: 7
+documents: [app-embed, partner-api, web-embed]
 ---
 
 These docs, at [sdk.snap4.id](https://sdk.snap4.id), are published in forms a coding agent can load:
@@ -15,7 +13,7 @@ These docs, at [sdk.snap4.id](https://sdk.snap4.id), are published in forms a co
 | [`/llms-small.txt`](/llms-small.txt) | the same, condensed |
 | [`/agent-context/AGENTS.md`](/agent-context/AGENTS.md) | drop-in instructions for your repository |
 | [`/agent-context/CLAUDE.md`](/agent-context/CLAUDE.md) | for Claude Code: imports `AGENTS.md` |
-| `/agent-context/skills/<name>/SKILL.md` | task skills: [try the example locally, then go live](/agent-context/skills/snap4id-try-example/SKILL.md), [integrate the embed](/agent-context/skills/snap4id-integrate-embed/SKILL.md), [verify receipts in your backend](/agent-context/skills/snap4id-verify-receipts-backend/SKILL.md), [debug a stuck purchase](/agent-context/skills/snap4id-debug-stuck-purchase/SKILL.md) |
+| `/agent-context/skills/<name>/SKILL.md` | task skills: [try the example locally, then go live](/agent-context/skills/snap4id-try-example/SKILL.md), [add it to a mobile app](/agent-context/skills/snap4id-integrate-embed/SKILL.md), [add it to a website](/agent-context/skills/snap4id-integrate-web/SKILL.md), [verify receipts in your backend](/agent-context/skills/snap4id-verify-receipts-backend/SKILL.md), [debug a stuck purchase](/agent-context/skills/snap4id-debug-stuck-purchase/SKILL.md) |
 
 The same files are the `agent-context/` folder of the SDK repository,
 [github.com/lradomski10m/snap4id-sdk](https://github.com/lradomski10m/snap4id-sdk). They describe only the public SDK
@@ -68,7 +66,7 @@ The rules are not part of the plugin. Claude Code reads `CLAUDE.md` and falls ba
 cp "$S4/agent-context/AGENTS.md" AGENTS.snap4id.md
 ```
 
-Check: `/skills` lists the four skills (`/reload-skills` picks up a newly copied one).
+Check: `/skills` lists the five skills (`/reload-skills` picks up a newly copied one).
 
 ### Codex
 
@@ -116,7 +114,7 @@ these docs:
 ```sh
 mkdir -p .agents/skills
 curl -fsSL https://<these docs>/agent-context/AGENTS.md -o AGENTS.snap4id.md
-for s in snap4id-try-example snap4id-integrate-embed snap4id-verify-receipts-backend snap4id-debug-stuck-purchase; do
+for s in snap4id-try-example snap4id-integrate-embed snap4id-integrate-web snap4id-verify-receipts-backend snap4id-debug-stuck-purchase; do
   mkdir -p ".agents/skills/$s" && curl -fsSL "https://<these docs>/agent-context/skills/$s/SKILL.md" -o ".agents/skills/$s/SKILL.md"
 done
 ```

@@ -1,14 +1,15 @@
 ---
-title: Choose your setup
-description: Two decisions - how your app hosts the page, and who checks the store purchase - and where each combination is documented.
+title: Choose your app setup
+description: Two choices for a mobile app - how it shows the page, and who checks the store purchase - and where each combination is documented.
 documents: [app-embed, embed-protocol, purchase-verifier]
 sidebar:
   label: Choose your setup
+prev: false
 ---
 
-Every integration makes two independent choices. You can change either later; the page stays the same.
+For mobile apps. You make two choices, and neither depends on the other. You can change both later.
 
-## 1. How your app hosts the page
+## 1. How your app shows the page
 
 | | React Native component | Any native app |
 | --- | --- | --- |
@@ -49,12 +50,12 @@ reports `trust_mode_mismatch` otherwise).
 
 | Your app | Snap4ID checks | You check: our verifier server | You check: your own backend |
 | --- | --- | --- | --- |
-| **React Native** | the least code. [Quickstart](/integrate/react-native/) → [Snap4ID checks](/set-up-payments/snap4id-checks/) | [Quickstart](/integrate/react-native/) → [our verifier server](/set-up-payments/our-verifier-server/) | [Quickstart](/integrate/react-native/) + `onVerifyPurchase` → [your own backend](/set-up-payments/your-backend/) |
+| **React Native** | the least code. [Get started](/integrate/react-native/) → [Snap4ID checks](/set-up-payments/snap4id-checks/) | [Get started](/integrate/react-native/) → [our verifier server](/set-up-payments/our-verifier-server/) | [Get started](/integrate/react-native/) + `onVerifyPurchase` → [your own backend](/set-up-payments/your-backend/) |
 | **Native (iOS / Android / Flutter)** | your app hands the receipt to the page. [Native host](/integrate/native-app/) → [Snap4ID checks](/set-up-payments/snap4id-checks/) | the same, the page sends it to your server. [Native host](/integrate/native-app/) → [our verifier server](/set-up-payments/our-verifier-server/) | your app sends the receipt to your server. [Native host](/integrate/native-app/) → [your own backend](/set-up-payments/your-backend/) |
 
 Not sure? Let Snap4ID check purchases first: switching later changes only who checks the receipt.
 
 :::tip[Next step]
-Read [how the flow works](/how-it-works/flow/), or go straight to the
-[React Native component](/integrate/react-native/) or [any native app](/integrate/native-app/).
+[Add the React Native component](/integrate/react-native/), or [host the page in any native
+app](/integrate/native-app/).
 :::

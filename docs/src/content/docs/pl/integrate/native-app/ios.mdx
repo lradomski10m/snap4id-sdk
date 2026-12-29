@@ -2,10 +2,9 @@
 title: iOS (WKWebView + StoreKit 2)
 description: Natywny host iOS dla strony Snap4ID - wstrzyknięcie shimu, obsługa wiadomości, dostarczanie, zakup StoreKit 2 i jego zakończenie.
 documents: [embed-protocol]
-sourceHash: '8918f3fede56'
+sourceHash: '9d05464cce24'
 sidebar:
   label: iOS
-  order: 2
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -144,6 +143,30 @@ aplikacji należy przejrzeć `Transaction.unfinished` i nasłuchiwać `Transacti
 niezakończone (zatwierdzone „Zapytaj o zakup” staje się niezamówionym `purchase.result`, gdy strona jest otwarta), oraz
 ponownie otworzyć `/embed/{partnerId}/job/{jobId}` dla opłaconych, niedostarczonych zleceń.
 
+## Zapisanie plików
+
+Po `job.completed` należy pobrać każdy `url` do pamięci aplikacji, a potem oznaczyć zlecenie jako dostarczone. Jeśli nie
+wszystkie pliki zlecenia są zapisane, należy to powtórzyć przy kolejnym uruchomieniu.
+
+```swift
+// iOS
+func store(_ completion: JobCompleted) async throws {
+  let dir = URL.documentsDirectory.appending(path: "snap4id/\(completion.jobId)")
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  for artifact in completion.artifacts {
+    let target = dir.appending(path: artifact.filename)
+    if FileManager.default.fileExists(atPath: target.path) { continue } // idempotent
+    let (temp, response) = try await URLSession.shared.download(from: URL(string: artifact.url)!)
+    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw DeliveryError.link }
+    try FileManager.default.moveItem(at: temp, to: target)
+  }
+  try markDelivered(completion.jobId)
+}
+```
+
+Do biblioteki zdjęć zapisuje `PHPhotoLibrary`, a udostępnia `UIActivityViewController`. Gdy strona wyśle
+`artifact.save` / `artifact.share`, należy zrobić to samo dla danego `code` ([ekran końcowy](/pl/customize/done-screen/)).
+
 :::tip[Następny krok]
-[Konfiguracja płatności](/pl/set-up-payments/snap4id-checks/), a następnie [test ze StoreKit w Xcode](/pl/test/app-store/).
+[Konfiguracja sprawdzania zakupów](/pl/set-up-payments/snap4id-checks/), a następnie [test ze StoreKit w Xcode](/pl/test/app-store/).
 :::

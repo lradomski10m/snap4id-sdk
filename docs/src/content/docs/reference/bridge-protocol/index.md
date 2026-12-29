@@ -4,7 +4,6 @@ description: The host bridge protocol 1.0 between the Snap4ID page and your app 
 documents: [embed-protocol]
 sidebar:
   label: Bridge protocol
-  order: 1
 ---
 
 The Snap4ID page and your app talk over the WebView in JSON envelopes. `@snap4id-sdk/embed-protocol` declares every

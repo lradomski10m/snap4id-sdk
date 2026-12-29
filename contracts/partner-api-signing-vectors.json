@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Canonical Partner API request-signing vectors (v1). Owned by the Snap4ID server. Every signer implementation keeps a VERBATIM copy and replays every vector; checksums of the copies are compared against this file. Any change is a contract change: bump `version`.",
+  "version": 2,
+  "description": "Canonical Partner API request-signing vectors. Owned by the Snap4ID server. Every signer implementation keeps a VERBATIM copy and replays every vector; checksums of the copies are compared against this file. Any change is a contract change: bump `version`.",
   "algorithm": {
     "signature": "Ed25519 (RFC 8032, pure, no pre-hash, no context) over the UTF-8 bytes of `canonical`",
     "signature_encoding": "standard base64 (RFC 4648 §4) with `=` padding, exactly 88 characters / 64 bytes; base64url, unpadded, whitespace or non-zero padding bits are invalid",
@@ -80,6 +80,35 @@
           "x-timestamp": "1764000000000",
           "x-request-id": "3f2c9a4e-8b1d-4c6e-9f7a-2d5b8e1c0a93",
           "x-signature": "syYyttW8w5hFHu1z71jhrqhTUpWCQu+JYiBRy3CmLq7q2V3tnwuySxOOFD0QLZlr/3xsgKhqMGaD6lxbpvzsBQ=="
+        },
+        "valid": true
+      }
+    },
+    {
+      "id": "post-unlock-web-json-body",
+      "description": "POST unlock from a website (platform web): a grant id, no product_id and no receipt.",
+      "request": {
+        "partner_id": "demo-partner",
+        "key_id": "kp-2026-11-a",
+        "timestamp": "1764000000000",
+        "request_id": "7c1e4b2a-9d3f-4a6c-8b5e-0f2a1d3c5e7b",
+        "method": "POST",
+        "target": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_utf8": "{\"payment_ref\":\"0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a\",\"platform\":\"web\",\"transaction_id\":\"grant-8841\",\"environment\":\"production\"}",
+        "body_base64": "eyJwYXltZW50X3JlZiI6IjBkOWU4ZjdhLTZiNWMtNGQzZS04ZjJhLTFiMGM5ZDhlN2Y2YSIsInBsYXRmb3JtIjoid2ViIiwidHJhbnNhY3Rpb25faWQiOiJncmFudC04ODQxIiwiZW52aXJvbm1lbnQiOiJwcm9kdWN0aW9uIn0="
+      },
+      "expected": {
+        "path": "/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock",
+        "body_sha256": "269d788df33a235d51279dd09493206c623fe4242be714b787b8cd99a15b8a33",
+        "canonical": "demo-partner\nkp-2026-11-a\nPOST\n/api/v1/partner/jobs/eu-6b1f0c2e-7d4a-4e8b-9c3f-1a2b3c4d5e6f/unlock\n1764000000000\n7c1e4b2a-9d3f-4a6c-8b5e-0f2a1d3c5e7b\n269d788df33a235d51279dd09493206c623fe4242be714b787b8cd99a15b8a33",
+        "canonical_base64": "ZGVtby1wYXJ0bmVyCmtwLTIwMjYtMTEtYQpQT1NUCi9hcGkvdjEvcGFydG5lci9qb2JzL2V1LTZiMWYwYzJlLTdkNGEtNGU4Yi05YzNmLTFhMmIzYzRkNWU2Zi91bmxvY2sKMTc2NDAwMDAwMDAwMAo3YzFlNGIyYS05ZDNmLTRhNmMtOGI1ZS0wZjJhMWQzYzVlN2IKMjY5ZDc4OGRmMzNhMjM1ZDUxMjc5ZGQwOTQ5MzIwNmM2MjNmZTQyNDJiZTcxNGI3ODdiOGNkOTlhMTViOGEzMw==",
+        "signature": "vzCGsy7ghysV2aShLajTsacZAYvUY1AsDa2dDPdRKtzTHvPQAiTldvj5HImlwu7q+ItvDc+WceqBBcfI8uYQBw==",
+        "headers": {
+          "x-partner-id": "demo-partner",
+          "x-key-id": "kp-2026-11-a",
+          "x-timestamp": "1764000000000",
+          "x-request-id": "7c1e4b2a-9d3f-4a6c-8b5e-0f2a1d3c5e7b",
+          "x-signature": "vzCGsy7ghysV2aShLajTsacZAYvUY1AsDa2dDPdRKtzTHvPQAiTldvj5HImlwu7q+ItvDc+WceqBBcfI8uYQBw=="
         },
         "valid": true
       }

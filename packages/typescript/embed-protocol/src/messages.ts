@@ -1,67 +1,47 @@
 import { z } from 'zod';
 import { PaymentRefSchema, StoreBindingSchema } from './binding';
+import {
+  HostToWeb,
+  Platform,
+  PROTOCOL_VERSION_PATTERN,
+  PurchaseStatus,
+  Surface,
+  WebDisplay,
+  WebPayment,
+  WebPurchaseFailure,
+  WebToHost,
+} from './constants';
+import {
+  buildEnvelope,
+  parseEnvelope,
+  type Check,
+  type CreateOptions,
+  type EnvelopeBase,
+  type ParseResult,
+} from './envelope';
 import { HostErrorSchema, PageErrorSchema } from './errors';
 import { HelloCopyField, HelloThemeField } from './host-overrides';
-import { JOB_ID_PATTERN, randomUuid } from './job-id';
+import { JOB_ID_PATTERN } from './job-id';
 import { MoneySchema, ProductPricesSchema } from './money';
 import { ReceiptSchema } from './receipts';
 
+export * from './constants';
+export { ParseFailureKind, type CreateOptions, type ParseFailure, type ParseResult } from './envelope';
+
 /**
- * The host bridge, protocol 1.0: messages between the
- * Snap4ID page (in the host's WebView) and the host app. This module is the only place the message types are declared
- * (constitution V; checked by tools/check_repo.py).
+ * The host bridge, protocol 1.0: messages between the Snap4ID page and its host, which is a host app (the page is in
+ * its WebView) or the script on a partner's website (the page is in its iframe). Each surface has its own payload set,
+ * and the transport picks it (`Surface`). This module is the only place the payloads are declared, `constants.ts` the
+ * only place for the names (constitution V; checked by tools/check_repo.py).
  *
  * Forward compatibility: payload objects drop unknown keys (Zod's default strip), never reject them, so a 1.0 receiver
  * accepts a 1.x sender's additive fields. An unknown message type is a parse failure of kind `unknown_type`.
  */
 
-/** The envelope version (`v`). Only changes with a protocol major. */
-export const ENVELOPE_VERSION = 1 as const;
-
-/** The protocol version carried in `hello.protocolVersion`, `"major.minor"`. */
-export const PROTOCOL_VERSION = '1.0' as const;
-
-const PROTOCOL_VERSION_PATTERN = /^(\d+)\.(\d+)$/;
-
 /** A `"major.minor"` protocol version. Any syntactically valid version parses; compatibility is checked separately. */
 export const ProtocolVersionSchema = z
   .string()
   .regex(PROTOCOL_VERSION_PATTERN, 'protocol version must be "major.minor"');
-
-/** The major of a `"major.minor"` version, or null when the string is not one. */
-export function protocolMajor(version: string): number | null {
-  const match = PROTOCOL_VERSION_PATTERN.exec(version);
-  return match ? Number(match[1]) : null;
-}
-
-/** True when `version` has this package's major (any `1.x`). A receiver answers anything else with `unsupported_protocol`. */
-export function isCompatibleProtocol(version: string): boolean {
-  return protocolMajor(version) === protocolMajor(PROTOCOL_VERSION);
-}
-
-/** Messages the page sends to the host. */
-export const WebToHost = {
-  hello: 'hello',
-  jobCreated: 'job.created',
-  purchaseRequest: 'purchase.request',
-  jobCompleted: 'job.completed',
-  artifactSave: 'artifact.save',
-  artifactShare: 'artifact.share',
-  canGoBack: 'canGoBack',
-  stepChanged: 'stepChanged',
-  close: 'close',
-  error: 'error',
-} as const;
-
-/** Messages the host sends to the page. */
-export const HostToWeb = {
-  hello: 'hello',
-  purchaseResult: 'purchase.result',
-  priceResult: 'price.result',
-  back: 'back',
-  consentChanged: 'consent.changed',
-  error: 'error',
-} as const;
 
 /** A Snap4ID job id (`^(?:[a-z]{2}-)?<uuid>$`), as a pattern so it survives the JSON Schema export. */
 export const JobIdSchema = z.string().regex(JOB_ID_PATTERN, 'not a Snap4ID job id');
@@ -71,10 +51,10 @@ export const TrustMode = { verifier: 'verifier', backend: 'backend' } as const;
 export const TrustModeSchema = z.enum([TrustMode.verifier, TrustMode.backend]);
 export type TrustMode = z.infer<typeof TrustModeSchema>;
 
-/** The host platform. `test` is sent only by fake-store / test hosts; release builds never send it. */
-export const Platform = { ios: 'ios', android: 'android', test: 'test' } as const;
-export const PlatformSchema = z.enum([Platform.ios, Platform.android, Platform.test]);
-export type Platform = z.infer<typeof PlatformSchema>;
+/** Any host platform. */
+export const PlatformSchema = z.enum([Platform.ios, Platform.android, Platform.test, Platform.web]);
+/** The platform of a host app. */
+export const AppPlatformSchema = z.enum([Platform.ios, Platform.android, Platform.test]);
 
 /**
  * The user's consent as the host knows it. Each field optional; an absent field means "not granted" (absent
@@ -107,13 +87,6 @@ export const DoneScreen = { all: 'all', photo: 'photo', none: 'none' } as const;
 export const DoneScreenSchema = z.enum([DoneScreen.all, DoneScreen.photo, DoneScreen.none]);
 export type DoneScreen = z.infer<typeof DoneScreenSchema>;
 
-export const PurchaseStatus = {
-  succeeded: 'succeeded',
-  cancelled: 'cancelled',
-  failed: 'failed',
-  pending: 'pending',
-  busy: 'busy',
-} as const;
 export const PurchaseStatusSchema = z.enum([
   PurchaseStatus.succeeded,
   PurchaseStatus.cancelled,
@@ -121,7 +94,6 @@ export const PurchaseStatusSchema = z.enum([
   PurchaseStatus.pending,
   PurchaseStatus.busy,
 ]);
-export type PurchaseStatus = z.infer<typeof PurchaseStatusSchema>;
 
 export const Step = { capture: 'capture', processing: 'processing', payment: 'payment', done: 'done' } as const;
 export const StepSchema = z.enum([Step.capture, Step.processing, Step.payment, Step.done]);
@@ -170,8 +142,8 @@ export const PageHelloSchema = z.object({
 });
 export type PageHello = z.infer<typeof PageHelloSchema>;
 
-/** One request per payment ref; `storeBinding` fields both equal `paymentRef`. */
-export const PurchaseRequestSchema = z
+/** Host app: one request per payment ref; `storeBinding` fields both equal `paymentRef`. */
+export const StorePurchaseRequestSchema = z
   .object({
     jobId: JobIdSchema,
     productId: z.string().min(1),
@@ -182,7 +154,24 @@ export const PurchaseRequestSchema = z
     message: 'storeBinding must equal the payment ref',
     path: ['storeBinding'],
   });
-export type PurchaseRequest = z.infer<typeof PurchaseRequestSchema>;
+export type StorePurchaseRequest = z.infer<typeof StorePurchaseRequestSchema>;
+
+/** Web: the partner's backend decides, so there is no product and no store binding. */
+export const WebPurchaseRequestSchema = z.object({ jobId: JobIdSchema, paymentRef: PaymentRefSchema });
+export type WebPurchaseRequest = z.infer<typeof WebPurchaseRequestSchema>;
+
+/** A purchase request of either surface. */
+export type PurchaseRequest = StorePurchaseRequest | WebPurchaseRequest;
+
+export const WebPaymentSchema = z.enum([WebPayment.partner, WebPayment.snap4id]);
+
+/** Page `hello` on the web surface: sent only once the origin gate passed, so the partner config is always known. */
+export const WebPageHelloSchema = z.object({
+  protocolVersion: ProtocolVersionSchema,
+  page: z.object({ partnerId: z.string().min(1), jobId: JobIdSchema.optional() }),
+  payment: WebPaymentSchema,
+});
+export type WebPageHello = z.infer<typeof WebPageHelloSchema>;
 
 /** Sent only once every deliverable has a link; may be re-sent on reopen. */
 export const JobCompletedSchema = z.object({
@@ -199,7 +188,7 @@ export type JobCompleted = z.infer<typeof JobCompletedSchema>;
  */
 export const HostHelloSchema = z.object({
   protocolVersion: ProtocolVersionSchema,
-  platform: PlatformSchema,
+  platform: AppPlatformSchema,
   appVersion: z.string().min(1),
   consent: ConsentSchema.optional(),
   capabilities: CapabilitiesSchema.optional(),
@@ -208,6 +197,21 @@ export const HostHelloSchema = z.object({
   copy: HelloCopyField,
 });
 export type HostHello = z.infer<typeof HostHelloSchema>;
+
+/**
+ * Host `hello` on the web surface, from the script on the partner's page. `appVersion` is the script's version.
+ * `display`: the page sends `close` on an Esc that nothing in it used only for `modal`.
+ */
+export const WebHostHelloSchema = z.object({
+  protocolVersion: ProtocolVersionSchema,
+  platform: z.literal(Platform.web),
+  appVersion: z.string().min(1),
+  display: z.enum([WebDisplay.modal, WebDisplay.inline]),
+  consent: ConsentSchema.optional(),
+  theme: HelloThemeField,
+  copy: HelloCopyField,
+});
+export type WebHostHello = z.infer<typeof WebHostHelloSchema>;
 
 /**
  * The outcome of a purchase. No trust field (the page knows its trust mode); may be unsolicited (no `replyTo`) for the
@@ -224,6 +228,25 @@ export const PurchaseResultSchema = z.object({
 export type PurchaseResult = z.infer<typeof PurchaseResultSchema>;
 
 /**
+ * What the partner's backend answered, on the web surface. It changes the text on screen only: the page shows the photo
+ * once the job itself is paid. Never a receipt or a price.
+ */
+export const WebPurchaseResultSchema = z.discriminatedUnion('status', [
+  z.object({
+    jobId: JobIdSchema,
+    paymentRef: PaymentRefSchema,
+    status: z.enum([PurchaseStatus.succeeded, PurchaseStatus.pending]),
+  }),
+  z.object({
+    jobId: JobIdSchema,
+    paymentRef: PaymentRefSchema,
+    status: z.literal(PurchaseStatus.failed),
+    reason: z.enum([WebPurchaseFailure.not_entitled, WebPurchaseFailure.unlock_unavailable]),
+  }),
+]);
+export type WebPurchaseResult = z.infer<typeof WebPurchaseResultSchema>;
+
+/**
  * The host's store price for the product the page named in `hello.productIds`: a reply to the
  * page's `hello` (`replyTo` = its id), sent after the host `hello`, so the price lookup never delays the handshake.
  * `products` is keyed by the product id the host priced (the one for its store); empty when the host has no price
@@ -232,11 +255,11 @@ export type PurchaseResult = z.infer<typeof PurchaseResultSchema>;
 export const PriceResultSchema = z.object({ products: ProductPricesSchema });
 export type PriceResult = z.infer<typeof PriceResultSchema>;
 
-/** Payload schemas, page → host. */
+/** Payload schemas of the app surface, page → host. */
 export const WebToHostPayloads = {
   [WebToHost.hello]: PageHelloSchema,
   [WebToHost.jobCreated]: z.object({ jobId: JobIdSchema }),
-  [WebToHost.purchaseRequest]: PurchaseRequestSchema,
+  [WebToHost.purchaseRequest]: StorePurchaseRequestSchema,
   [WebToHost.jobCompleted]: JobCompletedSchema,
   [WebToHost.artifactSave]: z.object({ jobId: JobIdSchema, code: z.string().min(1) }),
   [WebToHost.artifactShare]: z.object({ jobId: JobIdSchema, code: z.string().min(1) }),
@@ -246,7 +269,7 @@ export const WebToHostPayloads = {
   [WebToHost.error]: PageErrorSchema,
 } as const;
 
-/** Payload schemas, host → page. */
+/** Payload schemas of the app surface, host → page. */
 export const HostToWebPayloads = {
   [HostToWeb.hello]: HostHelloSchema,
   [HostToWeb.purchaseResult]: PurchaseResultSchema,
@@ -256,28 +279,51 @@ export const HostToWebPayloads = {
   [HostToWeb.error]: HostErrorSchema,
 } as const;
 
-export type WebToHostType = (typeof WebToHost)[keyof typeof WebToHost];
-export type HostToWebType = (typeof HostToWeb)[keyof typeof HostToWeb];
-export type WebToHostPayload<T extends WebToHostType> = z.infer<(typeof WebToHostPayloads)[T]>;
-export type HostToWebPayload<T extends HostToWebType> = z.infer<(typeof HostToWebPayloads)[T]>;
+/**
+ * Payload schemas of the web surface, page → host. A type that is not here is `unknown_type` on the web: the page saves
+ * and shares files itself, in the browser.
+ */
+export const WebSurfacePageToHostPayloads = {
+  [WebToHost.hello]: WebPageHelloSchema,
+  [WebToHost.jobCreated]: WebToHostPayloads[WebToHost.jobCreated],
+  [WebToHost.purchaseRequest]: WebPurchaseRequestSchema,
+  [WebToHost.jobCompleted]: WebToHostPayloads[WebToHost.jobCompleted],
+  [WebToHost.canGoBack]: WebToHostPayloads[WebToHost.canGoBack],
+  [WebToHost.stepChanged]: WebToHostPayloads[WebToHost.stepChanged],
+  [WebToHost.close]: WebToHostPayloads[WebToHost.close],
+  [WebToHost.error]: WebToHostPayloads[WebToHost.error],
+} as const;
 
-interface EnvelopeBase {
-  v: typeof ENVELOPE_VERSION;
-  id: string;
-  /**
-   * Present on replies (`hello` and `price.result` from the host to the page's `hello`, `purchase.result` to a
-   * request); absent on unsolicited messages.
-   */
-  replyTo?: string;
-}
-export type WebToHostMessage = {
-  [T in WebToHostType]: EnvelopeBase & { type: T; payload: WebToHostPayload<T> };
-}[WebToHostType];
-export type HostToWebMessage = {
-  [T in HostToWebType]: EnvelopeBase & { type: T; payload: HostToWebPayload<T> };
-}[HostToWebType];
+/** Payload schemas of the web surface, host → page. No `price.result`: a website has no store. */
+export const WebSurfaceHostToPagePayloads = {
+  [HostToWeb.hello]: WebHostHelloSchema,
+  [HostToWeb.purchaseResult]: WebPurchaseResultSchema,
+  [HostToWeb.back]: HostToWebPayloads[HostToWeb.back],
+  [HostToWeb.consentChanged]: HostToWebPayloads[HostToWeb.consentChanged],
+  [HostToWeb.error]: HostToWebPayloads[HostToWeb.error],
+} as const;
 
-const EnvelopeSchema = z.object({
+const PAGE_TO_HOST = { [Surface.app]: WebToHostPayloads, [Surface.web]: WebSurfacePageToHostPayloads } as const;
+const HOST_TO_PAGE = { [Surface.app]: HostToWebPayloads, [Surface.web]: WebSurfaceHostToPagePayloads } as const;
+type PageToHostSet<S extends Surface> = (typeof PAGE_TO_HOST)[S];
+type HostToPageSet<S extends Surface> = (typeof HOST_TO_PAGE)[S];
+type PayloadIn<Set, T extends keyof Set> = Set[T] extends z.ZodType ? z.infer<Set[T]> : never;
+
+// Everything below is generic on the surface and means the app surface when it is left out.
+export type WebToHostType<S extends Surface = 'app'> = keyof PageToHostSet<S>;
+export type HostToWebType<S extends Surface = 'app'> = keyof HostToPageSet<S>;
+export type WebToHostPayload<T extends WebToHostType<S>, S extends Surface = 'app'> = PayloadIn<PageToHostSet<S>, T>;
+export type HostToWebPayload<T extends HostToWebType<S>, S extends Surface = 'app'> = PayloadIn<HostToPageSet<S>, T>;
+
+export type WebToHostMessage<S extends Surface = 'app'> = {
+  [T in WebToHostType<S>]: EnvelopeBase & { type: T; payload: WebToHostPayload<T, S> };
+}[WebToHostType<S>];
+export type HostToWebMessage<S extends Surface = 'app'> = {
+  [T in HostToWebType<S>]: EnvelopeBase & { type: T; payload: HostToWebPayload<T, S> };
+}[HostToWebType<S>];
+
+/** The envelope's wire shape; `payload` is validated per `type`. */
+export const EnvelopeSchema = z.object({
   v: z.number(),
   id: z.string().min(1),
   type: z.string().min(1),
@@ -285,137 +331,59 @@ const EnvelopeSchema = z.object({
   replyTo: z.string().min(1).optional(),
 });
 
-/** Why a raw message failed to parse. */
-export const ParseFailureKind = {
-  notJson: 'not_json',
-  badEnvelope: 'bad_envelope',
-  unsupportedVersion: 'unsupported_version',
-  unknownType: 'unknown_type',
-  invalidPayload: 'invalid_payload',
-} as const;
-export type ParseFailureKind = (typeof ParseFailureKind)[keyof typeof ParseFailureKind];
-
-export interface ParseFailure {
-  ok: false;
-  kind: ParseFailureKind;
-  error: string;
-  id?: string;
-  type?: string;
-  /** The sender waits for a reply (`hello`, `purchase.request`): answer with an `error` carrying `replyTo`. */
-  replyExpected: boolean;
-}
-export type ParseResult<M> = { ok: true; message: M } | ParseFailure;
-
-/** Message types whose sender waits for a reply; an invalid one is answered with an `error`. */
-const EXPECTS_REPLY = new Set<string>([WebToHost.hello, WebToHost.purchaseRequest]);
+const checkWith =
+  (schema: z.ZodType, fallback: string): Check =>
+  (value) => {
+    const parsed = schema.safeParse(value);
+    return parsed.success
+      ? { ok: true, data: parsed.data }
+      : { ok: false, error: parsed.error.issues[0]?.message ?? fallback };
+  };
+const envelopeCheck = checkWith(EnvelopeSchema, 'envelope');
 
 function parseWith<M>(raw: unknown, payloads: Record<string, z.ZodType>): ParseResult<M> {
-  try {
-    let data: unknown = raw;
-    if (typeof raw === 'string') {
-      try {
-        data = JSON.parse(raw);
-      } catch {
-        return { ok: false, kind: ParseFailureKind.notJson, error: 'not JSON', replyExpected: false };
-      }
-    }
-    const envelope = EnvelopeSchema.safeParse(data);
-    if (!envelope.success) {
-      return {
-        ok: false,
-        kind: ParseFailureKind.badEnvelope,
-        error: `bad envelope: ${envelope.error.issues[0]?.message ?? 'envelope'}`,
-        replyExpected: false,
-      };
-    }
-    const { v, id, type, payload, replyTo } = envelope.data;
-    const replyExpected = EXPECTS_REPLY.has(type);
-    if (v !== ENVELOPE_VERSION) {
-      return {
-        ok: false,
-        kind: ParseFailureKind.unsupportedVersion,
-        error: `unsupported envelope version ${v}`,
-        id,
-        type,
-        replyExpected,
-      };
-    }
-    const schema = Object.hasOwn(payloads, type) ? payloads[type] : undefined;
-    if (!schema) {
-      return {
-        ok: false,
-        kind: ParseFailureKind.unknownType,
-        error: `unknown message type ${type}`,
-        id,
-        type,
-        replyExpected,
-      };
-    }
-    const parsed = schema.safeParse(payload);
-    if (!parsed.success) {
-      return {
-        ok: false,
-        kind: ParseFailureKind.invalidPayload,
-        error: `invalid ${type}: ${parsed.error.issues[0]?.message ?? 'payload'}`,
-        id,
-        type,
-        replyExpected,
-      };
-    }
-    const message = { v: ENVELOPE_VERSION, id, type, payload: parsed.data, ...(replyTo ? { replyTo } : {}) };
-    return { ok: true, message: message as M };
-  } catch (error) {
-    // Defensive: nothing above should throw, but a parser of untrusted input must never do so.
-    return {
-      ok: false,
-      kind: ParseFailureKind.badEnvelope,
-      error: `unparseable: ${error instanceof Error ? error.message : String(error)}`,
-      replyExpected: false,
-    };
-  }
+  return parseEnvelope<M>(raw, envelopeCheck, (type) =>
+    Object.hasOwn(payloads, type) ? checkWith(payloads[type] as z.ZodType, 'payload') : null,
+  );
 }
 
 /** Parse and validate a message the host received from the page. Never throws. */
-export function parseWebToHost(raw: unknown): ParseResult<WebToHostMessage> {
-  return parseWith<WebToHostMessage>(raw, WebToHostPayloads);
+export function parseWebToHost<S extends Surface = 'app'>(
+  raw: unknown,
+  surface: S = Surface.app as S,
+): ParseResult<WebToHostMessage<S>> {
+  return parseWith(raw, PAGE_TO_HOST[surface]);
 }
 
 /** Parse and validate a message the page received from the host. Never throws. */
-export function parseHostToWeb(raw: unknown): ParseResult<HostToWebMessage> {
-  return parseWith<HostToWebMessage>(raw, HostToWebPayloads);
+export function parseHostToWeb<S extends Surface = 'app'>(
+  raw: unknown,
+  surface: S = Surface.app as S,
+): ParseResult<HostToWebMessage<S>> {
+  return parseWith(raw, HOST_TO_PAGE[surface]);
 }
 
-export interface CreateOptions {
-  id?: string;
-  replyTo?: string;
-}
-
-function envelope<T extends string, P>(type: T, payload: P, options: CreateOptions) {
-  return {
-    v: ENVELOPE_VERSION,
-    id: options.id ?? randomUuid(),
-    type,
-    payload,
-    ...(options.replyTo ? { replyTo: options.replyTo } : {}),
-  };
+function create(payloads: Record<string, z.ZodType>, type: string, payload: unknown, options: CreateOptions<Surface>) {
+  if (!Object.hasOwn(payloads, type)) throw new Error(`message type ${type} is not used on this surface`);
+  return buildEnvelope(type, (payloads[type] as z.ZodType).parse(payload), options);
 }
 
 /** Build a validated page → host message. Throws if the payload does not match the contract. */
-export function createWebToHost<T extends WebToHostType>(
+export function createWebToHost<T extends WebToHostType<S>, S extends Surface = 'app'>(
   type: T,
-  payload: WebToHostPayload<T>,
-  options: CreateOptions = {},
-): Extract<WebToHostMessage, { type: T }> {
-  const parsed = (WebToHostPayloads[type] as z.ZodType).parse(payload);
-  return envelope(type, parsed, options) as unknown as Extract<WebToHostMessage, { type: T }>;
+  payload: WebToHostPayload<T, S>,
+  options: CreateOptions<S> = {},
+): Extract<WebToHostMessage<S>, { type: T }> {
+  const message = create(PAGE_TO_HOST[options.surface ?? Surface.app], type as string, payload, options);
+  return message as unknown as Extract<WebToHostMessage<S>, { type: T }>;
 }
 
 /** Build a validated host → page message. Throws if the payload does not match the contract. */
-export function createHostToWeb<T extends HostToWebType>(
+export function createHostToWeb<T extends HostToWebType<S>, S extends Surface = 'app'>(
   type: T,
-  payload: HostToWebPayload<T>,
-  options: CreateOptions = {},
-): Extract<HostToWebMessage, { type: T }> {
-  const parsed = (HostToWebPayloads[type] as z.ZodType).parse(payload);
-  return envelope(type, parsed, options) as unknown as Extract<HostToWebMessage, { type: T }>;
+  payload: HostToWebPayload<T, S>,
+  options: CreateOptions<S> = {},
+): Extract<HostToWebMessage<S>, { type: T }> {
+  const message = create(HOST_TO_PAGE[options.surface ?? Surface.app], type as string, payload, options);
+  return message as unknown as Extract<HostToWebMessage<S>, { type: T }>;
 }

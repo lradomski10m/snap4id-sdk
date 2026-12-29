@@ -1,36 +1,47 @@
 ---
-title: Done screen and Save / Share
-description: Choose what the page shows after payment - all files, the photo only, or nothing - and whether it offers Save and Share.
-documents: [app-embed, embed-protocol]
+title: The done screen
+description: What the page shows after payment - all files, the photo only, or nothing - in an app and on a website, and the Save and Share buttons of an app.
+documents: [app-embed, embed-protocol, web-embed]
 sidebar:
-  label: Done screen, Save / Share
-  order: 3
+  label: Done screen
 ---
 
-After payment the page always sends **every** file to your app (`job.completed`). The done screen only decides what
-the user sees next.
+The done screen is the last step of the page, after the photo is paid. It decides only what the user sees there: your
+code [always gets every file](/how-it-works/receiving-files/#what-your-code-gets).
 
-| `doneScreen` | The user sees | Then |
-| --- | --- | --- |
-| `all` | every file in a carousel, Save / Share per file, "Back" | `close` when the user taps "Back" |
-| `photo` (default) | the main photo with Save / Share, "Back" | `close` on "Back" |
-| `none` | a short "Returning to the app" state | `close` right after `job.completed`: show the files in your own UI |
+| Done screen | The user sees |
+| --- | --- |
+| `all` | every file, and a "Back" button |
+| `photo` (default) | the main photo, and a "Back" button |
+| `none` | nothing: the page closes by itself, and you show the photo in your own way |
 
-The default comes from your partner configuration; your app can override it per session: React Native
-`<Snap4IdFlow doneScreen="none">`, native host `hello.doneScreen`.
+It is part of your settings at Snap4ID: say which one you want when you [get your partner id](/go-live/onboarding/).
 
-## Save and Share
+## In an app
 
-Save and Share buttons appear only for what your app grants in `hello.capabilities`; the page then sends
-`artifact.save` / `artifact.share` with the file's `code` and your app does the work (photo library, share sheet).
+Your app can choose another done screen each time: `<Snap4IdFlow doneScreen="none">` in React Native, `doneScreen` in
+your `hello` message in any native app.
 
-- React Native: `<Snap4IdFlow capabilities={{ save: true, share: true }}>` (default: both, where the device supports
+### Save and Share
+
+The page shows Save and Share buttons only if your app allows them. A press sends `artifact.save` / `artifact.share`
+with the file's `code`, and your app does the work: the photo library, or the share sheet.
+
+- **React Native:** `<Snap4IdFlow capabilities={{ save: true, share: true }}>` (default: both, where the device supports
   them); the component saves and shares through `client.files`.
-- Native host: `capabilities: { save, share }` in `hello` (absent ⇒ both off), then handle the two messages.
+- **Any native app:** `capabilities: { save, share }` in `hello` (absent ⇒ both off), then handle the two messages.
 
-Save needs the photo-library add permission (iOS `NSPhotoLibraryAddUsageDescription`; the Expo config plugin's
+Save needs the permission to add to the photo library (iOS `NSPhotoLibraryAddUsageDescription`; the Expo config plugin's
 `savePhotosPermission`).
 
+## On a website
+
+The user downloads the files right in the page. The done screen comes only from your settings; the script has no option
+for it.
+
+With `none`, `onCompleted` comes first and then the page closes. Copy the files [on your server](/backend/) if you want
+to show them: your user has not downloaded anything yet.
+
 :::tip[Next step]
-[Test](/test/fake-store/) your integration.
+[Your backend](/backend/), if you want files or payments on your server. Else [get your partner id](/go-live/onboarding/).
 :::

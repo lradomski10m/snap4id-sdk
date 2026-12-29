@@ -4,7 +4,6 @@ description: Run the store purchase with your app's own store code and keep conf
 documents: [app-embed]
 sidebar:
   label: Your own store code
-  order: 2
 ---
 
 The built-in store (`purchases: 'built-in'`) runs `expo-iap` for you. If your app already has store code, pass an

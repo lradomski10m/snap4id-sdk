@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { ensureTestKeys, localDir, testKeysDir } from '@snap4id-sdk/embed-protocol/node';
 import { createServer } from './app';
-import { DEFAULT_PARTNERS, type PartnerTable } from './partners';
+import { DEFAULT_WEB_ORIGINS, defaultPartners, parseWebOrigins, type PartnerTable } from './partners';
 import { DEFAULT_ALLOWED_ENVIRONMENTS } from './unlock';
 
 const DEFAULT_PORT = 8090;
@@ -13,14 +14,27 @@ const allowedEnvironments = (process.env.FAKE_SNAP4ID_ALLOWED_ENVIRONMENTS ?? DE
   .map((env) => env.trim())
   .filter(Boolean);
 
-// FAKE_SNAP4ID_WEBHOOK_URL: where the backend-mode partner (`test-backend`) receives `job.paid`; unset ⇒ none.
+// FAKE_SNAP4ID_WEB_ORIGINS: comma-separated sites that may embed the web test partners, replacing the default list.
+const webOrigins = process.env.FAKE_SNAP4ID_WEB_ORIGINS
+  ? parseWebOrigins(process.env.FAKE_SNAP4ID_WEB_ORIGINS)
+  : DEFAULT_WEB_ORIGINS;
+
+// FAKE_SNAP4ID_WEBHOOK_URL: where `test-backend` and the web partners receive `job.paid`; unset ⇒ none.
 const webhookUrl = process.env.FAKE_SNAP4ID_WEBHOOK_URL;
+const table = defaultPartners(webOrigins);
 const partners: PartnerTable = webhookUrl
-  ? {
-      ...DEFAULT_PARTNERS,
-      'test-backend': { ...DEFAULT_PARTNERS['test-backend']!, webhookUrl },
-    }
-  : DEFAULT_PARTNERS;
+  ? Object.fromEntries(
+      Object.entries(table).map(([id, partner]) => [
+        id,
+        id === 'test-backend' || partner.web ? { ...partner, webhookUrl } : partner,
+      ]),
+    )
+  : table;
+
+// FAKE_SNAP4ID_TLS_CERT and FAKE_SNAP4ID_TLS_KEY (PEM files): serve HTTPS.
+const cert = process.env.FAKE_SNAP4ID_TLS_CERT;
+const key = process.env.FAKE_SNAP4ID_TLS_KEY;
+if (!cert !== !key) throw new Error('set both FAKE_SNAP4ID_TLS_CERT and FAKE_SNAP4ID_TLS_KEY, or neither');
 
 const keys = ensureTestKeys(testKeysDir());
 const app = createServer({
@@ -38,7 +52,10 @@ const app = createServer({
   },
   partners,
   allowedEnvironments,
+  ...(cert && key ? { tls: { cert: readFileSync(cert, 'utf8'), key: readFileSync(key, 'utf8') } } : {}),
 });
 const { url } = await app.listen();
 console.log(`fake Snap4ID page: ${url}/embed/test-verifier (state in ${localDir()}/fake-snap4id, keys in ${keys.dir})`);
+console.log(`website script: ${url}/web-embed/v1.js, for sites ${webOrigins.join(', ')}`);
+console.log(`partners: ${Object.keys(partners).join(', ')}`);
 console.log(`unlock environments: ${allowedEnvironments.join(', ')}`);

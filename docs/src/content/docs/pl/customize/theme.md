@@ -1,19 +1,20 @@
 ---
 title: Dopasowanie do marki
-description: Zmiana wyglądu osadzonej strony tokenami motywu - kolory, czcionka i zaokrąglenie narożników - dla aplikacji lub pojedynczego procesu.
-documents: [app-embed, embed-protocol]
-sourceHash: '1245509983f6'
+description: Zmiana wyglądu strony Snap4ID tokenami motywu - kolory, czcionka i zaokrąglenie narożników - w aplikacji lub serwisie internetowym.
+documents: [app-embed, embed-protocol, web-embed]
+sourceHash: '50a1e2c038cf'
 sidebar:
-  label: Motyw
-  order: 1
+  label: Wygląd
 ---
 
-Strona startuje z motywem z konfiguracji partnera (ustawianym przez Snap4ID przy wdrożeniu). Aplikacja może go
-dostosować w ramach sesji; wartości trafiają w `hello` hosta (`theme`) i mają charakter wyłącznie wizualny: błędna
-wartość jest pomijana, nigdy nie psuje sesji.
+Strona zaczyna od motywu z Państwa ustawień w Snap4ID, ustalonego przy wdrożeniu. Jeśli to wystarcza, nic więcej nie
+trzeba robić. Aby dostosować wygląd z własnego kodu, należy przekazać **tokeny motywu**. Zmieniają tylko wygląd: błędna
+wartość jest pomijana i nigdy nie psuje strony.
+
+**W aplikacji React Native**, dla całej aplikacji albo dla jednego otwarcia strony (które ma pierwszeństwo, klucz po
+kluczu):
 
 ```tsx
-// React Native: per app (client config) and per flow (prop); the flow wins per key.
 createSnap4IdClient({
   // …
   theme: { 'color.accent.primary': '#a855f7', 'color.cta.primary': '#a855f7' },
@@ -22,8 +23,21 @@ createSnap4IdClient({
 <Snap4IdFlow client={snap4id} theme={{ 'radius.scale': '0.5' }} … />;
 ```
 
-Host natywny: ten sam obiekt umieszcza w treści `hello` jako `theme`. Pierwszeństwo dla każdego klucza: właściwość
-procesu → konfiguracja klienta → konfiguracja partnera → domyślne Snap4ID. Motyw jest odczytywany przy otwarciu procesu.
+**W dowolnej aplikacji natywnej** ten sam obiekt należy umieścić w wiadomości `hello` jako `theme`.
+
+**W serwisie internetowym**, opcją `theme`:
+
+```js
+Snap4ID.open({
+  partnerId: 'your-partner-id',
+  theme: { 'color.accent.primary': '#a855f7', 'color.cta.primary': '#a855f7' },
+});
+```
+
+Tak samo działa to z `mount` i jako właściwość komponentu React `<Snap4ID>`. Atrybutu HTML do tego nie ma.
+
+Wartości z kodu mają pierwszeństwo przed ustawieniami, a te przed wartościami domyślnymi Snap4ID. Motyw jest odczytywany
+przy otwarciu strony.
 
 ## Tokeny
 
@@ -50,8 +64,7 @@ procesu → konfiguracja klienta → konfiguracja partnera → domyślne Snap4ID
 
 Najwyżej 32 klucze; tła muszą pozostać ciemne, a tekst jasny; pary tekstowe wymagają kontrastu co najmniej 4,5:1,
 akcenty i kontrolki 3:1. Nieznane klucze są pomijane; nieprawidłowy motyw jest ignorowany w całości (zostaje motyw z
-konfiguracji). Jeśli klucze aplikacji są poprawne osobno, ale razem z motywem z konfiguracji łamią parę kontrastu,
-strona zachowuje motyw z konfiguracji.
+ustawień). Tak samo jest, gdy klucze są poprawne osobno, ale razem z motywem z ustawień łamią parę kontrastu.
 
 :::tip[Następny krok]
 [Zmiana tekstów](/pl/customize/texts/).

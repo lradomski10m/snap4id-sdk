@@ -4,7 +4,6 @@ description: Internal testing tracks, license testers and test accounts for Play
 documents: [app-embed, purchase-verifier]
 sidebar:
   label: Google Play
-  order: 3
 ---
 
 Play Billing needs a build installed from Google Play (a testing track) and a Google account the Play Console treats
@@ -35,5 +34,5 @@ wrong environment fails with `environment_not_allowed`.
 - Kill the app right after paying and reopen it: the photo arrives, and the purchase is consumed only then.
 
 :::tip[Next step]
-[Test your backend](/test/your-backend/), or [go live](/go-live/checklist/).
+[Test your purchase check](/test/your-backend/), or the [launch checklist](/go-live/checklist/).
 :::

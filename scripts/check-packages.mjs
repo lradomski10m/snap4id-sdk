@@ -8,8 +8,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const PACKAGES = ['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier'];
-const NODE_PACKAGES = ['embed-protocol', 'partner-api', 'purchase-verifier'];
+const PACKAGES = ['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier', 'web-embed'];
+// `web-embed` too: a website's server renders pages that import it, so an import in Node must work.
+const NODE_PACKAGES = ['embed-protocol', 'partner-api', 'purchase-verifier', 'web-embed'];
+// Loaded by a script tag, never imported.
+const BROWSER_ONLY = './browser/';
 // One call per entry point that runs dependency code loaded lazily (an import alone would not reach it).
 const CALLS = {
   '@snap4id-sdk/partner-api/contract': "if (m.validateRequest('unlockJob', {}).ok !== false) process.exit(1);",
@@ -37,8 +40,15 @@ try {
     return join(work, out[0].filename);
   });
   for (const name of NODE_PACKAGES) {
+    const { exports } = JSON.parse(readFileSync(join(dirOf(name), 'package.json'), 'utf8'));
+    const scripts = Object.keys(exports).filter((key) => key.startsWith(BROWSER_ONLY));
+    const untyped = scripts.length ? ['--exclude-entrypoints', ...scripts.map((key) => key.slice(2))] : [];
     try {
-      run(bin('attw'), ['--profile', 'node16', '--format', 'ascii', tarballs[PACKAGES.indexOf(name)]], root);
+      run(
+        bin('attw'),
+        ['--profile', 'node16', '--format', 'ascii', tarballs[PACKAGES.indexOf(name)], ...untyped],
+        root,
+      );
       console.log(`attw ok: ${name}`);
     } catch (error) {
       console.error(`attw FAILED: ${name}\n${error.stdout ?? ''}`);
@@ -49,10 +59,12 @@ try {
   run('mkdir', ['-p', project], work);
   writeFileSync(join(project, 'package.json'), '{"name":"smoke","private":true}\n');
   const nodeTarballs = NODE_PACKAGES.map((name) => tarballs[PACKAGES.indexOf(name)]);
-  run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', ...nodeTarballs], project);
+  run('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', 'react', ...nodeTarballs], project);
   for (const name of NODE_PACKAGES) {
     const pkg = JSON.parse(readFileSync(join(dirOf(name), 'package.json'), 'utf8'));
-    const entries = Object.keys(pkg.exports).filter((key) => !key.includes('*') && !key.endsWith('package.json'));
+    const entries = Object.keys(pkg.exports).filter(
+      (key) => !key.includes('*') && !key.endsWith('package.json') && !key.startsWith(BROWSER_ONLY),
+    );
     for (const entry of entries) {
       const specifier = entry === '.' ? pkg.name : `${pkg.name}/${entry.slice(2)}`;
       const call = `if (!Object.keys(m).length) process.exit(1); ${CALLS[specifier] ?? ''}`;

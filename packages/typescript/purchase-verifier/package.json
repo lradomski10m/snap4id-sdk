@@ -1,6 +1,6 @@
 {
   "name": "@snap4id-sdk/purchase-verifier",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Store purchase verification (App Store / Play) and verifyAndUnlock over the Partner API",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -26,8 +26,8 @@
     "schema": "tsx scripts/export-schema.ts"
   },
   "dependencies": {
-    "@snap4id-sdk/embed-protocol": "^1.0.0",
-    "@snap4id-sdk/partner-api": "^1.0.0",
+    "@snap4id-sdk/embed-protocol": "^1.1.0",
+    "@snap4id-sdk/partner-api": "^1.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

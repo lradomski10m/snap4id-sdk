@@ -107,6 +107,59 @@ test('the sidebar lists every page exactly once, and only pages that exist', () 
   assert.deepEqual([...sitePaths].filter((p) => !listed.includes(p)).sort(), [], 'pages missing from the sidebar');
 });
 
+test('every published address still works', () => {
+  // The site is public (https://sdk.snap4.id): partners, npm READMEs and agents link to these pages, in both languages.
+  // Moving one needs a redirect that keeps working under DOCS_BASE; so far none has moved.
+  const published = [
+    '/',
+    '/try-it/',
+    '/overview/glossary/',
+    '/choose-your-setup/',
+    '/how-it-works/flow/',
+    '/how-it-works/payments-and-trust/',
+    '/how-it-works/receiving-files/',
+    '/how-it-works/delivery-and-recovery/',
+    '/how-it-works/privacy-and-consent/',
+    '/integrate/web/',
+    '/integrate/web/your-backend/',
+    '/integrate/web/security/',
+    '/integrate/web/reference/',
+    '/integrate/react-native/',
+    '/integrate/react-native/own-store/',
+    '/integrate/react-native/details/',
+    '/integrate/native-app/',
+    '/integrate/native-app/ios/',
+    '/integrate/native-app/android/',
+    '/set-up-payments/snap4id-checks/',
+    '/set-up-payments/our-verifier-server/',
+    '/set-up-payments/your-backend/',
+    '/set-up-payments/webhooks/',
+    '/customize/theme/',
+    '/customize/texts/',
+    '/customize/done-screen/',
+    '/test/fake-store/',
+    '/test/app-store/',
+    '/test/google-play/',
+    '/test/your-backend/',
+    '/go-live/onboarding/',
+    '/go-live/checklist/',
+    '/go-live/responsibilities/',
+    '/reference/component-api/',
+    '/reference/bridge-protocol/',
+    '/reference/bridge-protocol/messages/',
+    '/reference/purchase-verifier/',
+    '/reference/errors/',
+    '/reference/agent-context/',
+    '/help/troubleshooting/',
+    '/help/faq/',
+  ];
+  const all = published.flatMap((path) => [path, `/pl${path}`]);
+  assert.deepEqual(
+    all.filter((path) => !allPaths.has(path)),
+    [],
+  );
+});
+
 test('every guide ends with a "Next step"', () => {
   const exempt = (path) => path.startsWith('/reference/') || path === '/help/faq/';
   for (const page of pages) {

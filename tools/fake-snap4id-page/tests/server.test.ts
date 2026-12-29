@@ -35,7 +35,10 @@ describe('fake page server: page, jobs, files', () => {
   it('creates zoned jobs with an expiry, processes them and 404s unknown ids', async () => {
     let clock = 1_000_000;
     const { url } = await startServer({ now: () => clock, jobTtlMs: 60_000 });
-    const created = await call(url, '/api/jobs', { method: 'POST', body: { partnerId: 'test-verifier' } });
+    const created = await call(url, '/api/jobs', {
+      method: 'POST',
+      body: { partnerId: 'test-verifier', surface: 'app' },
+    });
     expect(created.status).toBe(201);
     const jobId = created.json.jobId as string;
     expect(isJobId(jobId)).toBe(true);
@@ -222,18 +225,23 @@ describe('fake page server: host payment routes', () => {
 
   it('payment-start refuses an unprocessed or paid job and an invalid body', async () => {
     const run = await startServer();
-    const created = await call(run.url, '/api/jobs', { method: 'POST', body: { partnerId: 'test-verifier' } });
+    const created = await call(run.url, '/api/jobs', {
+      method: 'POST',
+      body: { partnerId: 'test-verifier', surface: 'app' },
+    });
     const id = created.json.jobId as string;
     const start = (body: unknown) => call(run.url, `/api/jobs/${id}/payment-start`, { method: 'POST', body });
     const early = await start({ data: { platform: 'test' } });
     expect(early.status).toBe(409);
     expect(codeOf(early.json)).toBe('job_not_payable');
     await call(run.url, `/api/jobs/${id}/process`, { method: 'POST' });
-    for (const body of [{}, { data: { platform: 'web' } }, { platform: 'test' }, '{nope']) {
+    for (const body of [{}, { platform: 'test' }, '{nope']) {
       const result = await start(body);
       expect(result.status).toBe(400);
       expect(codeOf(result.json)).toBe('invalid_request');
     }
+    // A website's platform on an app's job.
+    expect(codeOf((await start({ data: { platform: 'web' } })).json)).toBe('invalid_platform');
     const ref = await startPayment(run.url, id);
     await unlock(run, id, unlockBody(ref));
     expect(codeOf((await start({ data: { platform: 'test' } })).json)).toBe('job_not_payable');

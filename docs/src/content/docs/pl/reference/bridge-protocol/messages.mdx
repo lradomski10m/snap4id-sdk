@@ -1,12 +1,12 @@
 ---
 title: "Wiadomości mostka"
 description: "Każda wiadomość protokołu mostka hosta: znaczenie, pola i kompletny przykład koperty."
-documents: [embed-protocol]
+documents: [embed-protocol, web-embed]
 sidebar:
   order: 2
 tableOfContents:
-  maxHeadingLevel: 3
-sourceHash: '40c80ce79485'
+  maxHeadingLevel: 4
+sourceHash: 'd474110473ab'
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -172,7 +172,7 @@ if (parsed.ok && parsed.message.type === 'purchase.request') {
 </TabItem>
 </Tabs>
 
-Potwierdzenie zakupu niepowiązane z `paymentRef` jest odrzucane (`binding_mismatch`). Zakup musi pozostać **niezakończony** do odblokowania zlecenia: zob. [płatności i zaufanie](/pl/how-it-works/payments-and-trust/).
+Potwierdzenie zakupu niepowiązane z `paymentRef` jest odrzucane (`binding_mismatch`). Zakup musi pozostać **niezakończony** do odblokowania zlecenia: zob. [zakupy w sklepie](/pl/set-up-payments/store-purchases/#zakończenie-po-odblokowaniu).
 
 ### `job.completed`
 
@@ -184,7 +184,7 @@ Zlecenie jest opłacone i każdy plik ma link. Wysyłane raz na załadowanie str
 | --- | --- | --- | --- |
 | `jobId` | string (job id) | tak | Opłacone zlecenie. |
 | `orderCode` | string (non-empty) | tak | Sześcioznakowy kod zamówienia; widoczny dla użytkownika i podawany wsparciu. |
-| `artifacts` | array of object (≥ 1) | tak | Wszystkie pliki wynikowe, niezależnie od tego, co pokazuje ekran końcowy. Jak z nich korzystać: [odbiór plików](/pl/how-it-works/receiving-files/). |
+| `artifacts` | array of object (≥ 1) | tak | Wszystkie pliki wynikowe, niezależnie od tego, co pokazuje ekran końcowy. Czym są: [odbiór plików](/pl/how-it-works/receiving-files/). |
 | `artifacts[].code` | string (non-empty) | tak | Stały kod pliku (np. główne zdjęcie, arkusz do druku, przezroczysty PNG). |
 | `artifacts[].title` | string | tak | Tytuł w języku sesji. |
 | `artifacts[].mimeType` | string (non-empty) | tak | `image/jpeg`, `image/png` lub `application/pdf`. |
@@ -782,6 +782,192 @@ webView.evaluateJavaScript(deliverScript(JSON.stringify(message))); // your WebV
 
 </TabItem>
 </Tabs>
+
+## Strona internetowa
+
+W serwisie internetowym strona Snap4ID działa w ramce (iframe), a hostem jest [skrypt `v1.js` lub komponent React](/pl/integrate/web/):
+to one wysyłają i odczytują wszystko poniżej, więc nie trzeba tego pisać. Strona i skrypt najpierw wymieniają trzy zwykłe
+obiekty, a potem takie same koperty jak powyżej, zawsze między dokładnie określonymi originami.
+
+`job.created`, `job.completed`, `stepChanged`, `canGoBack`, `close`, `error`, `back` i `consent.changed` są takie same
+jak powyżej. `price.result`, `artifact.save` i `artifact.share` nie są używane. Nowe lub inne są:
+
+### Handshake
+
+#### `ready` (web)
+
+Strona w ramce nasłuchuje. Wysyła to do okna nadrzędnego po każdym załadowaniu.
+
+<p class="s4-meta"><span>Strona → skrypt</span><span>Zwykły obiekt</span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `snap4id` | `"ready"` | tak | Typ ramki. |
+| `v` | `1` | tak | Wersja handshake’u. |
+
+```json
+{
+  "snap4id": "ready",
+  "v": 1
+}
+```
+
+#### `connect` (web)
+
+Odpowiedź skryptu na każde `ready`, wysyłana wyłącznie do originu Snap4ID. Strona dowiaduje się z niej, który serwis ją osadza, i zaczyna się wymiana wiadomości.
+
+<p class="s4-meta"><span>Skrypt → strona</span><span>Zwykły obiekt</span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `snap4id` | `"connect"` | tak | Typ ramki. |
+| `v` | `1` | tak | Wersja handshake’u. |
+
+```json
+{
+  "snap4id": "connect",
+  "v": 1
+}
+```
+
+#### `refused` (web)
+
+Strona pozostaje zamknięta przy tym załadowaniu. Skrypt przekazuje przyczynę do `onError`.
+
+<p class="s4-meta"><span>Strona → skrypt</span><span>Zwykły obiekt</span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `snap4id` | `"refused"` | tak | Typ ramki. |
+| `v` | `1` | tak | Wersja handshake’u. |
+| `reason` | `"origin_not_allowed"` \| `"embed_unavailable"` \| `"verification_failed"` | tak | Jeden z [kodów błędów skryptu](/pl/integrate/web/reference/#błędy). |
+
+```json
+{
+  "snap4id": "refused",
+  "v": 1,
+  "reason": "origin_not_allowed"
+}
+```
+
+### Strona → skrypt
+
+#### `hello` (web)
+
+Pierwsza wiadomość po `connect`. Strona przedstawia się i podaje, kto odblokowuje zdjęcie.
+
+<p class="s4-meta"><span>Strona → skrypt</span><span>Zawsze pierwsza</span><span>Odpowiedź: <code>hello</code></span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `protocolVersion` | string (protocol version) | tak | Wersja protokołu strony (`1.0`). Ta sama wersja major ⇒ zgodność. |
+| `page` | object | tak | Do czego otwarto stronę. |
+| `page.partnerId` | string (non-empty) | tak | Państwa identyfikator partnera. |
+| `page.jobId` | string (job id) |  | Ustawione, gdy stronę otwarto, aby dokończyć zlecenie. |
+| `payment` | `"partner"` \| `"snap4id"` | tak | `partner`: zdjęcie odblokowują Państwo, więc skrypt potrzebuje adresu lub funkcji odblokowania (bez nich `unlock_not_configured`). `snap4id`: użytkownik płaci w oknie. |
+
+```json
+{
+  "v": 1,
+  "id": "a3c5e1f0-4d2b-4c8e-9f1a-2b3c4d5e6f70",
+  "type": "hello",
+  "payload": {
+    "protocolVersion": "1.0",
+    "page": {
+      "partnerId": "your-partner-id"
+    },
+    "payment": "partner"
+  }
+}
+```
+
+#### `purchase.request` (web)
+
+Użytkownik nacisnął przycisk zamówienia, a odblokowują Państwo. Skrypt [wywołuje Państwa endpoint](/pl/integrate/web/your-backend/) z tymi dwiema wartościami i odpowiada `purchase.result`. W serwisie internetowym nie ma produktu ani sklepu.
+
+<p class="s4-meta"><span>Strona → skrypt</span><span>Odpowiedź: <code>purchase.result</code></span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `jobId` | string (job id) | tak | Zlecenie do odblokowania. |
+| `paymentRef` | string (payment ref) | tak | Nowy dla każdego żądania. Backend wysyła go razem z odblokowaniem. |
+
+```json
+{
+  "v": 1,
+  "id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+  "type": "purchase.request",
+  "payload": {
+    "jobId": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+    "paymentRef": "3b241101-e2bb-4255-8caf-4136c566a962"
+  }
+}
+```
+
+### Skrypt → strona
+
+#### `hello` (web)
+
+Odpowiedź skryptu na `hello` strony, z `replyTo` = jego `id`.
+
+<p class="s4-meta"><span>Skrypt → strona</span><span>Odpowiedź na <code>hello</code> strony</span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `protocolVersion` | string (protocol version) | tak | Wersja protokołu skryptu: `1.0`. |
+| `platform` | `"web"` | tak | Zawsze `web`. |
+| `appVersion` | string (non-empty) | tak | Wersja skryptu, dla wsparcia. |
+| `display` | `"modal"` \| `"inline"` | tak | Jak strona jest osadzona w serwisie: w oknie (`modal`) czy w treści strony (`inline`). |
+| `consent` | object |  | Zgoda użytkownika na analitykę. Brak ⇒ analityka wyłączona. |
+| `consent.statistics` | boolean |  | Opcja `consent.statistics`. |
+| `consent.marketing` | boolean |  | Ignorowane: Snap4ID nigdy nie używa marketingu na osadzonych stronach. |
+| `theme` | map |  | Opcja `theme`, zob. [motyw](/pl/customize/theme/). Zły kształt jest ignorowany. |
+| `copy` | map |  | Opcja `copy`: identyfikator tekstu → `{ język: tekst }`, zob. [teksty](/pl/customize/texts/). |
+
+```json
+{
+  "v": 1,
+  "id": "0b8f5c2e-7a41-4d3b-9e6c-000000000031",
+  "type": "hello",
+  "payload": {
+    "protocolVersion": "1.0",
+    "platform": "web",
+    "appVersion": "1.0.0",
+    "display": "modal",
+    "consent": {
+      "statistics": true
+    }
+  },
+  "replyTo": "a3c5e1f0-4d2b-4c8e-9f1a-2b3c4d5e6f70"
+}
+```
+
+#### `purchase.result` (web)
+
+Odpowiedź Państwa endpointu, z `replyTo` = `id` żądania. Decyduje tylko o tym, jaki ekran zobaczy użytkownik: zdjęcia odblokowuje podpisane wywołanie z Państwa backendu.
+
+<p class="s4-meta"><span>Skrypt → strona</span><span>Odpowiedź na <code>purchase.request</code></span></p>
+
+| Pole | Typ | Wymagane | Opis |
+| --- | --- | --- | --- |
+| `jobId` | string (job id) | tak | Zlecenie z żądania. |
+| `paymentRef` | string (payment ref) | tak | `paymentRef` z żądania. |
+| `status` | `"succeeded"` \| `"pending"` \| `"failed"` | tak | `succeeded` (`unlocked`), `pending` (czeka na zatwierdzenie), `failed` (zob. `reason`). |
+| `reason` | `"not_entitled"` \| `"unlock_unavailable"` |  | Tylko przy `failed`: `not_entitled` (`denied`) lub `unlock_unavailable` (brak użytecznej odpowiedzi). |
+
+```json
+{
+  "v": 1,
+  "id": "0b8f5c2e-7a41-4d3b-9e6c-000000000032",
+  "type": "purchase.result",
+  "payload": {
+    "jobId": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+    "paymentRef": "3b241101-e2bb-4255-8caf-4136c566a962",
+    "status": "succeeded"
+  },
+  "replyTo": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f"
+}
+```
 
 ## Potwierdzenia zakupu
 

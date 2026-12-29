@@ -98,7 +98,7 @@ const outcome = await store.buy(productId, { appAccountToken: storeBinding.appAc
 reply('purchase.result', { jobId, paymentRef, ...outcome }, { replyTo: parsed.message.id });`,
     ),
     notes:
-      'A receipt that is not bound to the `paymentRef` is refused (`binding_mismatch`). Keep the purchase **unfinished** until the job is unlocked: see [payments and trust](/how-it-works/payments-and-trust/).',
+      'A receipt that is not bound to the `paymentRef` is refused (`binding_mismatch`). Keep the purchase **unfinished** until the job is unlocked: see [store purchases](/set-up-payments/store-purchases/#finish-after-the-unlock).',
   },
   'page-to-host/job.completed': {
     order: 4,
@@ -109,7 +109,7 @@ reply('purchase.result', { jobId, paymentRef, ...outcome }, { replyTo: parsed.me
       jobId: 'The paid job.',
       orderCode: 'Six-character order code; shown to the user and quoted to support.',
       artifacts:
-        'Every deliverable file, whatever the done screen shows. Using them: [receiving the files](/how-it-works/receiving-files/).',
+        'Every deliverable file, whatever the done screen shows. What they are: [receiving the files](/how-it-works/receiving-files/).',
       'artifacts[].code': 'Stable artifact code (for example the main photo, the print sheet, the transparent PNG).',
       'artifacts[].title': 'Title in the session locale.',
       'artifacts[].mimeType': '`image/jpeg`, `image/png` or `application/pdf`.',
@@ -394,6 +394,105 @@ const message = createHostToWeb(
       accountToken: REF,
       purchasedAt: '2026-11-24T12:00:00.000Z',
     },
+  },
+};
+
+/**
+ * The messages that exist only on a partner website, or differ there. Keys are `web/<schema folder>/<name>`. A frame's
+ * example is the whole object; a message's is its envelope. The `v1.js` script sends and reads all of them, so they
+ * have no code snippets.
+ */
+export const WEB_MESSAGE_DOCS = {
+  'web/frames/ready': {
+    order: 1,
+    summary: 'The page in the iframe listens. It sends this to its parent window after every load.',
+    badges: ['Page → script', 'Plain object'],
+    fields: { snap4id: 'The frame type.', v: 'Handshake version.' },
+    example: { snap4id: 'ready', v: 1 },
+  },
+  'web/frames/connect': {
+    order: 2,
+    summary:
+      'The script’s answer to every `ready`, sent only to the Snap4ID origin. It tells the page which website embeds it, and messages start.',
+    badges: ['Script → page', 'Plain object'],
+    fields: { snap4id: 'The frame type.', v: 'Handshake version.' },
+    example: { snap4id: 'connect', v: 1 },
+  },
+  'web/frames/refused': {
+    order: 3,
+    summary: 'The page stays closed for this load. The script reports the reason to `onError`.',
+    badges: ['Page → script', 'Plain object'],
+    fields: {
+      snap4id: 'The frame type.',
+      v: 'Handshake version.',
+      reason: 'One of the [script’s error codes](/integrate/web/reference/#errors).',
+    },
+    example: { snap4id: 'refused', v: 1, reason: 'origin_not_allowed' },
+  },
+  'web/page-to-host/hello': {
+    order: 1,
+    summary: 'The first message after `connect`. The page says who it is and who unlocks the photo.',
+    badges: ['Page → script', 'Always first', 'Answer: <code>hello</code>'],
+    fields: {
+      protocolVersion: 'The page’s protocol version (`1.0`). Same major ⇒ compatible.',
+      page: 'What the page was opened for.',
+      'page.partnerId': 'Your partner id.',
+      'page.jobId': 'Set when the page was opened to continue a job.',
+      payment:
+        '`partner`: you unlock the photo, so the script needs your unlock address or function (`unlock_not_configured` without one). `snap4id`: the user pays in the window.',
+    },
+    example: {
+      id: PAGE_HELLO_ID,
+      payload: { protocolVersion: '1.0', page: { partnerId: 'your-partner-id' }, payment: 'partner' },
+    },
+  },
+  'web/page-to-host/purchase.request': {
+    order: 2,
+    summary:
+      'The user pressed the order button, and you unlock. The script [calls your endpoint](/integrate/web/your-backend/) with these two values and answers with `purchase.result`. There is no product and no store on a website.',
+    badges: ['Page → script', 'Answer: <code>purchase.result</code>'],
+    fields: { jobId: 'The job to unlock.', paymentRef: 'Fresh per request. Your backend sends it with the unlock.' },
+    example: { id: REQUEST_ID, payload: { jobId: JOB, paymentRef: REF } },
+  },
+  'web/host-to-page/hello': {
+    order: 1,
+    summary: 'The script’s answer to the page `hello`, with `replyTo` = its `id`.',
+    badges: ['Script → page', 'Reply to page <code>hello</code>'],
+    fields: {
+      protocolVersion: 'The script’s protocol version: `1.0`.',
+      platform: 'Always `web`.',
+      appVersion: 'The script’s version, for support.',
+      display: 'How the page sits on your website: a window or inside the page.',
+      consent: 'The user’s analytics consent. Absent ⇒ analytics off.',
+      'consent.statistics': 'The `consent.statistics` option.',
+      'consent.marketing': 'Ignored: Snap4ID never uses marketing in embedded pages.',
+      theme: 'The `theme` option, see [theme](/customize/theme/). A wrong shape is ignored.',
+      copy: 'The `copy` option: copy id → `{ locale: text }`, see [texts](/customize/texts/).',
+    },
+    example: {
+      id: id(31),
+      replyTo: PAGE_HELLO_ID,
+      payload: {
+        protocolVersion: '1.0',
+        platform: 'web',
+        appVersion: '1.0.0',
+        display: 'modal',
+        consent: { statistics: true },
+      },
+    },
+  },
+  'web/host-to-page/purchase.result': {
+    order: 2,
+    summary:
+      'What your endpoint answered, with `replyTo` = the request’s `id`. It only chooses the screen the user sees: the photos are unlocked by your backend’s signed call.',
+    badges: ['Script → page', 'Reply to <code>purchase.request</code>'],
+    fields: {
+      jobId: 'The job from the request.',
+      paymentRef: 'The `paymentRef` from the request.',
+      status: '`succeeded` (`unlocked`), `pending` (waits for approval), `failed` (see `reason`).',
+      reason: 'Only with `failed`: `not_entitled` (`denied`) or `unlock_unavailable` (no usable answer).',
+    },
+    example: { id: id(32), replyTo: REQUEST_ID, payload: { jobId: JOB, paymentRef: REF, status: 'succeeded' } },
   },
 };
 

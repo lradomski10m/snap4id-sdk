@@ -2,10 +2,9 @@
 title: Protokół mostka
 description: Protokół mostka hosta 1.0 między stroną Snap4ID a aplikacją - transport, koperta, wersjonowanie, przegląd wiadomości i punkty wejścia pakietu.
 documents: [embed-protocol]
-sourceHash: '31483c102473'
+sourceHash: 'f9e888a4e2ab'
 sidebar:
   label: Protokół mostka
-  order: 1
 ---
 
 Strona Snap4ID i aplikacja komunikują się przez WebView kopertami JSON. `@snap4id-sdk/embed-protocol` deklaruje każdą

@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { partnerApiDocument } from '../src/generated/document';
+import { partnerApiDocument } from '../src/contract';
 import {
   contractErrorCodes,
   contractOperations,
@@ -38,9 +38,10 @@ const EVENT = {
   event_id: '3b494732-257b-5290-bd93-33a64be78a6f',
   type: 'job.paid',
   job_id: JOB_ID,
-  payment_ref: '3b241101-e2bb-4255-8caf-4136c566a962',
   order_code: '7K3M9Q',
   paid_at: '2026-11-24T12:00:00.000Z',
+  payment: 'partner',
+  payment_ref: '3b241101-e2bb-4255-8caf-4136c566a962',
 };
 const KEY = { key_id: 'snap4id-2026-11', alg: 'ed25519', public_key_pem: '-----BEGIN PUBLIC KEY-----\n…' };
 
@@ -63,7 +64,13 @@ describe('contract operations', () => {
   it('derives the error codes per operation and status from the document', () => {
     expect(contractErrorCodes).toEqual({
       unlockJob: {
-        400: ['invalid_request', 'payment_ref_mismatch', 'unknown_product', 'environment_not_allowed'],
+        400: [
+          'invalid_request',
+          'payment_ref_mismatch',
+          'invalid_platform',
+          'unknown_product',
+          'environment_not_allowed',
+        ],
         401: ['unauthorized'],
         404: ['not_found'],
         409: ['transaction_already_used', 'already_paid', 'job_not_payable'],

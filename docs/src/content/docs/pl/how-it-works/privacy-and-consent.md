@@ -1,39 +1,46 @@
 ---
 title: Prywatność i zgody
-description: Co zbiera osadzona strona, jak zgoda na analitykę trafia z aplikacji na stronę i co musi obejmować Państwa regulamin.
-documents: [app-embed, embed-protocol]
-sourceHash: '99ceafe4297e'
-sidebar:
-  order: 5
+description: Co i jak długo jest przechowywane, jak zgoda na analitykę trafia z aplikacji lub serwisu na stronę i czyj regulamin akceptuje użytkownik.
+documents: [app-embed, embed-protocol, web-embed]
+sourceHash: '622c833612d9'
+next: false
 ---
 
-## Zgoda na analitykę pochodzi z aplikacji
+## Zgoda na analitykę pochodzi od Państwa
 
-Osadzona strona nie pokazuje własnego banera cookies ani okna zgód. Analityka Snap4ID działa tylko wtedy, gdy
-**Państwa aplikacja** poinformuje, że użytkownik zgodził się na statystyki:
+Osadzona strona nie pokazuje banera cookies. Analityka Snap4ID działa tylko wtedy, gdy to **Państwo** przekażą, że
+użytkownik zgodził się na statystyki:
 
-- `hello` hosta zawiera `consent: { statistics: true }` wyłącznie na podstawie rzeczywistego wyboru użytkownika w
-  aplikacji;
-- brak lub `false` ⇒ analityka pozostaje wyłączona;
-- jeśli użytkownik zmieni wybór w trakcie sesji, należy wysłać `consent.changed`;
+- `consent: { statistics: true }` należy przekazywać wyłącznie na podstawie rzeczywistego wyboru użytkownika;
+- bez tego, albo przy `false`, analityka pozostaje wyłączona;
+- jeśli użytkownik zmieni zdanie, gdy strona jest otwarta, należy przekazać nowy wybór;
 - marketing nigdy nie jest używany na osadzonych stronach, niezależnie od przesłanej wartości.
 
-Z komponentem React Native: `<Snap4IdFlow consent={{ statistics }}>`, aktualizowane przy zmianie stanu zgód.
+## Zdjęcia i pliki
 
-## Regulamin i polityka prywatności
+Zdjęcie, zlecenie i pliki są przechowywane w Snap4ID przez **30 dni**, a potem usuwane. Państwa polityka prywatności
+powinna wskazywać Snap4ID jako usługę przetwarzającą zdjęcie.
 
-Snap4ID nie pokazuje na osadzonej stronie własnego regulaminu: użytkownik akceptuje **Państwa** regulamin w
-aplikacji. Musi on obejmować przetwarzanie zdjęcia użytkownika przez Snap4ID oraz zakup w sklepie. Polityka
-prywatności wskazuje Snap4ID jako usługę przetwarzającą zdjęcie.
+Klucz prywatny pozostaje na Państwa serwerze. W aplikacji i na stronie internetowej nigdy nie ma żadnych sekretów.
 
-## Gdzie co zostaje
+## W aplikacji
 
-- Zdjęcie i zlecenie są przechowywane w Snap4ID przez **30 dni**, a następnie usuwane razem z linkami do plików.
-- Potwierdzenia zakupu trafiają wyłącznie do miejsca ich sprawdzenia (weryfikator Snap4ID, Państwa serwer weryfikatora lub Państwa backend); log
-  mostka udostępniany przez komponent (`onBridgeMessage`) jest zanonimizowany: bez potwierdzeń, sekretów sklepu i
-  parametrów podpisanych linków. W buildach produkcyjnych logów mostka nie należy zapisywać trwale.
-- Klucz prywatny Partner API pozostaje na Państwa backendzie. W aplikacji nigdy nie ma żadnych sekretów.
+- **Zgoda:** `<Snap4IdFlow consent={{ statistics }}>`; w aplikacji natywnej `consent` w wiadomości `hello`, a przy zmianie
+  `consent.changed`.
+- **Regulamin:** strona nie pokazuje własnego. Użytkownik akceptuje **Państwa** regulamin w aplikacji; musi on obejmować
+  przetwarzanie zdjęcia przez Snap4ID oraz zakup w sklepie.
+- **Potwierdzenia zakupu** trafiają wyłącznie na serwer, który je sprawdza: Snap4ID albo Państwa.
+- **Logi:** log mostka udostępniany przez komponent (`onBridgeMessage`) nie zawiera potwierdzeń, sekretów sklepu ani
+  podpisanych linków. Mimo to w buildach produkcyjnych nie należy go zapisywać.
+
+## W serwisie internetowym
+
+- **Zgoda:** opcja `consent`, a przy zmianie `setConsent` ([opcje](/pl/integrate/web/reference/#javascript)).
+- **Regulamin:** gdy odblokowują Państwo, użytkownik akceptuje **Państwa** regulamin w Państwa serwisie; musi on
+  obejmować przetwarzanie zdjęcia przez Snap4ID. Gdy użytkownik płaci Snap4ID, strona pokazuje regulamin Snap4ID, a
+  Snap4ID wysyła e-mail o zamówieniu.
+- **Pamięć przeglądarki:** skrypt nie zapisuje niczego w przeglądarce.
 
 :::tip[Następny krok]
-Integracja: [komponent React Native](/pl/integrate/react-native/) lub [dowolna aplikacja natywna](/pl/integrate/native-app/).
+Początek integracji: [aplikacja mobilna](/pl/choose-your-setup/) albo [serwis internetowy](/pl/integrate/web/).
 :::

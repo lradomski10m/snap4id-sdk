@@ -2,10 +2,9 @@
 title: Testy bez konta w sklepie
 description: Testy jednostkowe z atrapami w pamięci, potem uruchomienia w symulatorze z testowym sklepem na testowej stronie Snap4ID z SDK.
 documents: [app-embed, embed-protocol]
-sourceHash: '8f58233e2921'
+sourceHash: 'b83676c652f0'
 sidebar:
   label: Testowy sklep
-  order: 1
 ---
 
 Testy warto prowadzić warstwami: testy jednostkowe z atrapami w pamięci, uruchomienia w symulatorze na testowej

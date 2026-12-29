@@ -1,18 +1,18 @@
 ---
 title: Match your brand
-description: Restyle the embedded page with theme tokens - colours, font and corner radius - per app or per flow.
-documents: [app-embed, embed-protocol]
+description: Change the look of the Snap4ID page with theme tokens - colours, font and corner radius - in your app or on your website.
+documents: [app-embed, embed-protocol, web-embed]
 sidebar:
-  label: Theme
-  order: 1
+  label: Look
 ---
 
-The page starts from the theme in your partner configuration (set by Snap4ID at onboarding). Your app can adjust it
-per session; the values travel in the host `hello` (`theme`) and are cosmetic: a wrong value is dropped, never a
-broken session.
+The page starts with the theme in your settings at Snap4ID, set at onboarding. If that is enough, you have nothing to
+do. To adjust it from your code, pass **theme tokens**. They change only the look: a wrong value is ignored and never
+breaks the page.
+
+**In a React Native app**, for the whole app or for one opening of the page (which wins, key by key):
 
 ```tsx
-// React Native: per app (client config) and per flow (prop); the flow wins per key.
 createSnap4IdClient({
   // …
   theme: { 'color.accent.primary': '#a855f7', 'color.cta.primary': '#a855f7' },
@@ -21,8 +21,20 @@ createSnap4IdClient({
 <Snap4IdFlow client={snap4id} theme={{ 'radius.scale': '0.5' }} … />;
 ```
 
-Native host: put the same object in your `hello` payload as `theme`. Precedence per key: flow prop → client config →
-partner configuration → Snap4ID default. The theme is read when the flow opens.
+**In any native app**, put the same object in your `hello` message as `theme`.
+
+**On a website**, with the `theme` option:
+
+```js
+Snap4ID.open({
+  partnerId: 'your-partner-id',
+  theme: { 'color.accent.primary': '#a855f7', 'color.cta.primary': '#a855f7' },
+});
+```
+
+It works the same with `mount` and as a prop of the React `<Snap4ID>`. There is no HTML attribute for it.
+
+Your code's values win over your settings, and those over Snap4ID's defaults. The theme is read when the page opens.
 
 ## Tokens
 
@@ -48,9 +60,8 @@ partner configuration → Snap4ID default. The theme is read when the flow opens
 ## Validation
 
 At most 32 keys; backgrounds must stay dark and text light; text pairs need a contrast of at least 4.5:1, accents and
-controls 3:1. Unknown keys are dropped; an invalid theme is ignored as a whole (the configuration theme stays). If
-your app's keys pass on their own but break a contrast pair together with the configuration theme, the page keeps the
-configuration theme.
+controls 3:1. Unknown keys are dropped; an invalid theme is ignored as a whole (the theme from your settings stays). The
+same happens when your keys are fine on their own, but break a contrast pair together with the theme from your settings.
 
 :::tip[Next step]
 [Replace texts](/customize/texts/).

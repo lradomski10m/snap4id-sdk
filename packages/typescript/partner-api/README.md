@@ -1,10 +1,13 @@
 # @snap4id-sdk/partner-api
 
-Typed, signed client for the Snap4ID Partner API (Ed25519 canonical requests, `unlock`, `GET job`) and
-`job.paid` webhook verifier, for Node backends. Guide and reference on the docs site:
-[your own backend](../../../docs/src/content/docs/set-up-payments/your-backend.md),
+Typed, signed client for the Snap4ID Partner API (Ed25519 canonical requests, `unlock`, `GET job`) and `job.paid`
+webhook verifier, for Node backends. Guide and reference on the docs site:
+[your backend](../../../docs/src/content/docs/backend/index.md) (keys, reading a photo, copying the files), the unlock for
+[an app](../../../docs/src/content/docs/set-up-payments/your-backend.md) and for
+[a website](../../../docs/src/content/docs/integrate/web/your-backend.md),
 [webhooks](../../../docs/src/content/docs/set-up-payments/webhooks.md), the Partner API reference (rendered from the
-OpenAPI document in the repository's `contracts/`) and the [error codes](../../../docs/src/content/docs/reference/errors.md).
+OpenAPI document in the repository's `contracts/`) and the
+[error codes](../../../docs/src/content/docs/reference/errors.md).
 
 ## Usage
 
@@ -23,8 +26,13 @@ const snap4id = createPartnerClient({
 // After your own store verification: unlock the job (idempotent per job + transaction).
 const unlocked = await snap4id.unlock(jobId, {
   payment_ref, transaction_id, product_id, platform: 'ios', environment: 'production',
-  price: { amount: 999, currency: 'USD' }, price_source: 'store', // optional, both or neither
+  price: { amount_minor: 999, currency: 'USD' }, price_source: 'store', // optional, both or neither
 });
+
+// A photo made on your website: no product, and `transaction_id` is your own id of the grant (one grant, one photo).
+await snap4id.unlock(jobId, { payment_ref, platform: 'web', transaction_id: 'grant-8841', environment: 'production' });
+
+// See "Unlocking from your website" below for the code around this call.
 
 // Recovery: the job's state and, once paid, its files (signed links valid until `expires_at`).
 const job = await snap4id.getJob(jobId);
@@ -34,6 +42,12 @@ Every request is signed per attempt (fresh `x-request-id` / `x-timestamp`, same 
 `redirect: 'manual'` and a per-attempt timeout (`timeoutMs`, 10 s), and retried on `5xx`, timeouts and network failures
 (`retry`: 4 attempts, equal-jitter backoff from 250 ms to 4 s). Pass `{ signal }` as the last argument to abort.
 Partners with their own HTTP stack can sign with the re-exported `signRequest` / `canonicalPartnerRequest`.
+
+### Unlocking from your website
+
+[`examples/web-unlock.ts`](examples/web-unlock.ts) is the code around a web unlock: one file, no framework, to copy into
+your backend. It keeps a grant from being spent twice or lost when the user opens two tabs, a server crashes or an answer
+gets lost, and it checks that the request came from your own page.
 
 ### Errors
 
@@ -45,8 +59,9 @@ Partners with their own HTTP stack can sign with the re-exported `signRequest` /
 | `unauthorized` (401) | signature, key, partner or clock problem | check key id, key and clock; never retried |
 | `not_found` (404) | no such job, or another partner's job | the job id is wrong for you |
 | `invalid_request`, `payment_ref_mismatch`, `unknown_product`, `environment_not_allowed` (400) | refused input | fix the input or the partner config |
-| `transaction_already_used` (409) | the transaction unlocked another job | do not deliver this job for it |
-| `already_paid` (409) | job paid by a different transaction | **refund** this purchase |
+| `invalid_platform` (400) | `web` for a photo made in an app, or the reverse | send the platform the photo was made on |
+| `transaction_already_used` (409) | the transaction is bound to another job | do not deliver this job for it; on `web`, wait a second and try once more first |
+| `already_paid` (409) | job paid by a different transaction | in an app: **refund** this purchase; on `web`: the grant is free again |
 | `job_not_payable` (409) | job not waiting for a host payment | do not charge |
 | `server_error`, `timeout`, `network` | retries exhausted (`retryable: true`) | keep the purchase and retry later (a repeat of a success answers `200`) |
 | `aborted` | your `signal` fired | — |
@@ -69,7 +84,8 @@ app.post('/webhooks/snap4id', express.raw({ type: '*/*' }), async (req, res) => 
     res.status(200).json({ duplicate: true }); // at-least-once delivery
     return;
   }
-  await markPaid(result.event.job_id, result.event.payment_ref); // then e.g. getJob to copy the files
+  // `payment` is 'partner' (your unlock) or 'snap4id' (paid to Snap4ID; then `payment_ref` is null).
+  await markPaid(result.event.job_id, result.event.payment); // then e.g. getJob to copy the files
   await rememberProcessed(result.event.event_id);
   res.status(200).end();
 });

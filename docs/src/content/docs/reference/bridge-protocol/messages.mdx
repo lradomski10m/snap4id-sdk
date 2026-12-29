@@ -1,11 +1,11 @@
 ---
 title: "Bridge messages"
 description: "Every message of the host bridge protocol: what it means, its fields and a complete example envelope."
-documents: [embed-protocol]
+documents: [embed-protocol, web-embed]
 sidebar:
   order: 2
 tableOfContents:
-  maxHeadingLevel: 3
+  maxHeadingLevel: 4
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -171,7 +171,7 @@ if (parsed.ok && parsed.message.type === 'purchase.request') {
 </TabItem>
 </Tabs>
 
-A receipt that is not bound to the `paymentRef` is refused (`binding_mismatch`). Keep the purchase **unfinished** until the job is unlocked: see [payments and trust](/how-it-works/payments-and-trust/).
+A receipt that is not bound to the `paymentRef` is refused (`binding_mismatch`). Keep the purchase **unfinished** until the job is unlocked: see [store purchases](/set-up-payments/store-purchases/#finish-after-the-unlock).
 
 ### `job.completed`
 
@@ -183,7 +183,7 @@ The job is paid and every file has a link. Sent once per page load and again whe
 | --- | --- | --- | --- |
 | `jobId` | string (job id) | yes | The paid job. |
 | `orderCode` | string (non-empty) | yes | Six-character order code; shown to the user and quoted to support. |
-| `artifacts` | array of object (≥ 1) | yes | Every deliverable file, whatever the done screen shows. Using them: [receiving the files](/how-it-works/receiving-files/). |
+| `artifacts` | array of object (≥ 1) | yes | Every deliverable file, whatever the done screen shows. What they are: [receiving the files](/how-it-works/receiving-files/). |
 | `artifacts[].code` | string (non-empty) | yes | Stable artifact code (for example the main photo, the print sheet, the transparent PNG). |
 | `artifacts[].title` | string | yes | Title in the session locale. |
 | `artifacts[].mimeType` | string (non-empty) | yes | `image/jpeg`, `image/png` or `application/pdf`. |
@@ -781,6 +781,192 @@ webView.evaluateJavaScript(deliverScript(JSON.stringify(message))); // your WebV
 
 </TabItem>
 </Tabs>
+
+## Website
+
+On your website the Snap4ID page runs in an iframe, and the [`v1.js` script or the React component](/integrate/web/)
+is the host: they send and read everything below, so you write none of it. The page and the script first exchange three
+plain objects, then the same envelopes as above, always between exact origins.
+
+`job.created`, `job.completed`, `stepChanged`, `canGoBack`, `close`, `error`, `back` and `consent.changed` are the
+same as above. `price.result`, `artifact.save` and `artifact.share` are not used. These are new or different:
+
+### Handshake
+
+#### `ready` (web)
+
+The page in the iframe listens. It sends this to its parent window after every load.
+
+<p class="s4-meta"><span>Page → script</span><span>Plain object</span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `snap4id` | `"ready"` | yes | The frame type. |
+| `v` | `1` | yes | Handshake version. |
+
+```json
+{
+  "snap4id": "ready",
+  "v": 1
+}
+```
+
+#### `connect` (web)
+
+The script’s answer to every `ready`, sent only to the Snap4ID origin. It tells the page which website embeds it, and messages start.
+
+<p class="s4-meta"><span>Script → page</span><span>Plain object</span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `snap4id` | `"connect"` | yes | The frame type. |
+| `v` | `1` | yes | Handshake version. |
+
+```json
+{
+  "snap4id": "connect",
+  "v": 1
+}
+```
+
+#### `refused` (web)
+
+The page stays closed for this load. The script reports the reason to `onError`.
+
+<p class="s4-meta"><span>Page → script</span><span>Plain object</span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `snap4id` | `"refused"` | yes | The frame type. |
+| `v` | `1` | yes | Handshake version. |
+| `reason` | `"origin_not_allowed"` \| `"embed_unavailable"` \| `"verification_failed"` | yes | One of the [script’s error codes](/integrate/web/reference/#errors). |
+
+```json
+{
+  "snap4id": "refused",
+  "v": 1,
+  "reason": "origin_not_allowed"
+}
+```
+
+### Page → script
+
+#### `hello` (web)
+
+The first message after `connect`. The page says who it is and who unlocks the photo.
+
+<p class="s4-meta"><span>Page → script</span><span>Always first</span><span>Answer: <code>hello</code></span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `protocolVersion` | string (protocol version) | yes | The page’s protocol version (`1.0`). Same major ⇒ compatible. |
+| `page` | object | yes | What the page was opened for. |
+| `page.partnerId` | string (non-empty) | yes | Your partner id. |
+| `page.jobId` | string (job id) |  | Set when the page was opened to continue a job. |
+| `payment` | `"partner"` \| `"snap4id"` | yes | `partner`: you unlock the photo, so the script needs your unlock address or function (`unlock_not_configured` without one). `snap4id`: the user pays in the window. |
+
+```json
+{
+  "v": 1,
+  "id": "a3c5e1f0-4d2b-4c8e-9f1a-2b3c4d5e6f70",
+  "type": "hello",
+  "payload": {
+    "protocolVersion": "1.0",
+    "page": {
+      "partnerId": "your-partner-id"
+    },
+    "payment": "partner"
+  }
+}
+```
+
+#### `purchase.request` (web)
+
+The user pressed the order button, and you unlock. The script [calls your endpoint](/integrate/web/your-backend/) with these two values and answers with `purchase.result`. There is no product and no store on a website.
+
+<p class="s4-meta"><span>Page → script</span><span>Answer: <code>purchase.result</code></span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `jobId` | string (job id) | yes | The job to unlock. |
+| `paymentRef` | string (payment ref) | yes | Fresh per request. Your backend sends it with the unlock. |
+
+```json
+{
+  "v": 1,
+  "id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+  "type": "purchase.request",
+  "payload": {
+    "jobId": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+    "paymentRef": "3b241101-e2bb-4255-8caf-4136c566a962"
+  }
+}
+```
+
+### Script → page
+
+#### `hello` (web)
+
+The script’s answer to the page `hello`, with `replyTo` = its `id`.
+
+<p class="s4-meta"><span>Script → page</span><span>Reply to page <code>hello</code></span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `protocolVersion` | string (protocol version) | yes | The script’s protocol version: `1.0`. |
+| `platform` | `"web"` | yes | Always `web`. |
+| `appVersion` | string (non-empty) | yes | The script’s version, for support. |
+| `display` | `"modal"` \| `"inline"` | yes | How the page sits on your website: a window or inside the page. |
+| `consent` | object |  | The user’s analytics consent. Absent ⇒ analytics off. |
+| `consent.statistics` | boolean |  | The `consent.statistics` option. |
+| `consent.marketing` | boolean |  | Ignored: Snap4ID never uses marketing in embedded pages. |
+| `theme` | map |  | The `theme` option, see [theme](/customize/theme/). A wrong shape is ignored. |
+| `copy` | map |  | The `copy` option: copy id → `{ locale: text }`, see [texts](/customize/texts/). |
+
+```json
+{
+  "v": 1,
+  "id": "0b8f5c2e-7a41-4d3b-9e6c-000000000031",
+  "type": "hello",
+  "payload": {
+    "protocolVersion": "1.0",
+    "platform": "web",
+    "appVersion": "1.0.0",
+    "display": "modal",
+    "consent": {
+      "statistics": true
+    }
+  },
+  "replyTo": "a3c5e1f0-4d2b-4c8e-9f1a-2b3c4d5e6f70"
+}
+```
+
+#### `purchase.result` (web)
+
+What your endpoint answered, with `replyTo` = the request’s `id`. It only chooses the screen the user sees: the photos are unlocked by your backend’s signed call.
+
+<p class="s4-meta"><span>Script → page</span><span>Reply to <code>purchase.request</code></span></p>
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `jobId` | string (job id) | yes | The job from the request. |
+| `paymentRef` | string (payment ref) | yes | The `paymentRef` from the request. |
+| `status` | `"succeeded"` \| `"pending"` \| `"failed"` | yes | `succeeded` (`unlocked`), `pending` (waits for approval), `failed` (see `reason`). |
+| `reason` | `"not_entitled"` \| `"unlock_unavailable"` |  | Only with `failed`: `not_entitled` (`denied`) or `unlock_unavailable` (no usable answer). |
+
+```json
+{
+  "v": 1,
+  "id": "0b8f5c2e-7a41-4d3b-9e6c-000000000032",
+  "type": "purchase.result",
+  "payload": {
+    "jobId": "eu-6f1c2b9e-3d4a-4b8f-9c2e-1a7d5e3f0b42",
+    "paymentRef": "3b241101-e2bb-4255-8caf-4136c566a962",
+    "status": "succeeded"
+  },
+  "replyTo": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f"
+}
+```
 
 ## Receipts
 

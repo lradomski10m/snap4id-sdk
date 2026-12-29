@@ -2,10 +2,9 @@
 title: Weryfikator zakupów
 description: API HTTP weryfikatora wywoływane przez stronę, formaty konfiguracji partnera i klucza oraz eksporty biblioteki.
 documents: [purchase-verifier]
-sourceHash: '42aaff2c19f0'
+sourceHash: '4ae2b91ed77a'
 sidebar:
   label: Weryfikator zakupów
-  order: 5
 ---
 
 Sprawdzenia potwierdzeń weryfikatora Snap4ID, opublikowane jako `@snap4id-sdk/purchase-verifier`: jako biblioteka

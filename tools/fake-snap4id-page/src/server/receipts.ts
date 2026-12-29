@@ -13,7 +13,7 @@ import {
   isReceiptBoundTo,
   receiptBinding,
   type Money,
-  type Platform as PlatformType,
+  type AppPlatform,
   type Receipt,
 } from '@snap4id-sdk/embed-protocol';
 import { PriceSource } from './jobs';
@@ -64,7 +64,7 @@ export function parseVerifierRequest(raw: string): VerifierRequest | null {
   return money.success ? { ...request, price: money.data } : null;
 }
 
-const PLATFORM_OF_KIND: Record<Receipt['kind'], PlatformType> = {
+const PLATFORM_OF_KIND: Record<Receipt['kind'], AppPlatform> = {
   [ReceiptKind.fake]: Platform.test,
   [ReceiptKind.appStore]: Platform.ios,
   [ReceiptKind.play]: Platform.android,

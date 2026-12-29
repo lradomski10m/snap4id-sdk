@@ -3,12 +3,11 @@ title: Add the React Native component
 description: The smallest working integration - an Expo app with the component's built-in store - in four steps.
 documents: [app-embed]
 sidebar:
-  label: Quickstart
-  order: 1
+  label: Get started
 ---
 
 :::tip[Start here]
-- **Try it now, no account:** [run the example app](/try-it/) on your machine (iOS simulator or Android emulator)
+- **Try it now, no account:** [run the example app](/try-it/#a-mobile-app) on your machine (iOS simulator or Android emulator)
   against a fake Snap4ID page and a fake store. No purchases.
 - **Go live:** [get your partner id](/go-live/onboarding/) from Snap4ID; this page then connects your app to
   `https://snap4.id`.
@@ -35,7 +34,7 @@ All SDK source code (packages, examples and these docs) is in the public GitHub 
   the root Stack. Routes in `app/` instead (older templates)? Import the client from `'../src/snap4id'`.
   Another navigator works the same way: start the client and mount `<Snap4IdResume>` in your root component, and
   render `<Snap4IdFlow>` on a full-screen screen of your own, below an opaque header.
-- Decided who checks purchases ([choose your setup](/choose-your-setup/)). This page lets Snap4ID check them; for
+- Decided who checks purchases ([choose your app setup](/choose-your-setup/)). This page lets Snap4ID check them; for
   your own backend you add one callback (step 2).
 
 ## 1. Install
@@ -75,7 +74,7 @@ export const snap4id = createSnap4IdClient({
     await snap4id.downloadArtifacts(completion); // copies the files into your app's storage
   },
   onError: (error) => console.warn(error.code, error.message),
-  // Your backend checks receipts? Add onVerifyPurchase: see Set up payments → Your backend.
+  // Your backend checks receipts? Add onVerifyPurchase: see Store purchases → You check: your own backend.
 });
 ```
 
@@ -133,20 +132,20 @@ Render it full screen under your own, opaque header (or, without a header, insid
 chrome of its own. Open it from your home screen with `router.push('/flow')`. To reopen a job, pass `jobId`.
 
 What `onCompleted` receives and how to show, save and share the stored files:
-[receiving the files](/how-it-works/receiving-files/#react-native-the-components-download-helper).
+[files](/integrate/react-native/details/#files).
 
 ## Try it
 
 Run it on a simulator against the SDK's fake Snap4ID page with the fake store, no Snap4ID or store account needed:
 [fake store](/test/fake-store/) (two small dev-only additions to `src/snap4id.ts`, then `npm run fake-page` in the SDK
 checkout). A complete, copyable app is in the SDK repository under [`examples/partner-app`](https://github.com/lradomski10m/snap4id-sdk/tree/main/examples/partner-app):
-[try it now](/try-it/).
+[try it now](/try-it/#a-mobile-app).
 
 Already have store code (or RevenueCat)? Use [your own store code](/integrate/react-native/own-store/) instead of
 `'built-in'`. All options: [component details](/integrate/react-native/details/) and the
 [component API](/reference/component-api/).
 
 :::tip[Next step]
-Set up payments: [Snap4ID checks purchases](/set-up-payments/snap4id-checks/) (what you send Snap4ID),
+Set up the purchase check: [Snap4ID checks purchases](/set-up-payments/snap4id-checks/) (what you send Snap4ID),
 [our verifier server](/set-up-payments/our-verifier-server/) or [your own backend](/set-up-payments/your-backend/).
 :::

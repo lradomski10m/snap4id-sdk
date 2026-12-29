@@ -2,35 +2,25 @@
 title: "Państwo sprawdzają: własny backend"
 description: Sprawdzanie zakupów we własnym backendzie - aplikacja wysyła potwierdzenie do Państwa serwera, który je sprawdza (opcjonalnie naszą biblioteką weryfikatora) i wywołuje nasze API odblokowania.
 documents: [app-embed, partner-api, purchase-verifier]
-sourceHash: '41bfe0ad7ca7'
+sourceHash: 'abcc5565efed'
 sidebar:
   label: "Państwo sprawdzają: własny backend"
-  order: 3
 ---
 
 Zakupy sprawdzają Państwo we własnym backendzie, obok kont użytkowników i rejestru zakupów. Aplikacja wysyła
 potwierdzenie do Państwa serwera; serwer weryfikuje je względem danych Państwa sklepu, a następnie prosi Snap4ID o
-odblokowanie zlecenia wywołaniem naszego API odblokowania (Partner API) podpisanym Państwa kluczem Ed25519. Snap4ID nie widzi potwierdzenia, zanim zaakceptuje je Państwa backend. Nasza
-biblioteka weryfikatora, `@snap4id-sdk/purchase-verifier`, wykonuje te same sprawdzenia co weryfikator Snap4ID, więc
+odblokowanie zlecenia wywołaniem naszego API odblokowania (Partner API) podpisanym Państwa kluczem Ed25519. Snap4ID nie
+widzi potwierdzenia, zanim zaakceptuje je Państwa backend. Nasza biblioteka weryfikatora, `@snap4id-sdk/purchase-verifier`, wykonuje te same sprawdzenia co weryfikator Snap4ID, więc
 nie trzeba samodzielnie pisać kryptografii potwierdzeń. Potwierdzenie nadal nigdy nie jest sprawdzane w aplikacji.
 
 Bez kodu backendu, tylko sprawdzanie we własnej infrastrukturze? [Państwo sprawdzają: nasz serwer weryfikatora](/pl/set-up-payments/our-verifier-server/).
 
 ## 1. Klucze i wdrożenie
 
-1. Należy wygenerować parę kluczy Ed25519; klucz prywatny przechowywać w menedżerze sekretów.
-
-   ```sh
-   openssl genpkey -algorithm ed25519 -out partner.pem
-   openssl pkey -in partner.pem -pubout -out partner.pub.pem
-   ```
-
-2. `partner.pub.pem` (wyłącznie część publiczną) i identyfikatory produktów przekazać Snap4ID; w odpowiedzi
-   otrzymają Państwo **identyfikator klucza**.
-3. Opcjonalnie przekazać Snap4ID adres webhooka dla `job.paid` ([webhooki](/pl/set-up-payments/webhooks/)).
-4. Snap4ID ustawia konfigurację partnera na „Państwo sprawdzają: własny backend”.
-
-Rotacja: zarejestrować nowy klucz, przełączyć się na niego, a następnie poprosić Snap4ID o unieważnienie starego.
+1. Należy [utworzyć parę kluczy](/pl/backend/#państwa-klucze) i przesłać do Snap4ID część publiczną oraz identyfikatory
+   produktów; w odpowiedzi otrzymają Państwo **identyfikator klucza**.
+2. Opcjonalnie przekazać Snap4ID adres webhooka dla `job.paid` ([webhooki](/pl/set-up-payments/webhooks/)).
+3. Snap4ID ustawia konfigurację partnera na „Państwo sprawdzają: własny backend”.
 
 ## 2. Strona aplikacji
 

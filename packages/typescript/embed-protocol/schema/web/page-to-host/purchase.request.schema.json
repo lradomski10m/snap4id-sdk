@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/web/page-to-host/purchase.request.schema.json",
+  "title": "web, page to host: purchase.request",
+  "description": "Payload of the message `type` on the web surface (the page in an iframe on a partner website).",
+  "type": "object",
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    },
+    "paymentRef": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    }
+  },
+  "required": [
+    "jobId",
+    "paymentRef"
+  ]
+}

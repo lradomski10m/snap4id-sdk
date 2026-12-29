@@ -4,7 +4,6 @@ description: StoreKit configuration files in Xcode, sandbox Apple accounts and T
 documents: [app-embed, purchase-verifier]
 sidebar:
   label: App Store
-  order: 2
 ---
 
 Simulators cannot buy from the real App Store (sandbox, TestFlight): check those purchases and kill-after-pay on a

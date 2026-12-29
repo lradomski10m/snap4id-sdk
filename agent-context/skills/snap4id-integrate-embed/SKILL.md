@@ -1,6 +1,6 @@
 ---
 name: snap4id-integrate-embed
-description: Add the Snap4ID photo flow to a React Native / Expo app with @snap4id-sdk/app-embed (client, flow screen, resume, plugins, delivery). Use when asked to integrate, embed or add Snap4ID ID photos to an app.
+description: Add the Snap4ID photo flow to a React Native / Expo app with @snap4id-sdk/app-embed (client, flow screen, resume, plugins, delivery). Use when asked to integrate, embed or add Snap4ID ID photos to a mobile app. For a website use snap4id-integrate-web.
 ---
 
 # Integrate the Snap4ID embed

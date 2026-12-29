@@ -88,7 +88,7 @@ export async function call(
 export const codeOf = (json: Record<string, unknown>): unknown => (json.error as { code?: unknown } | undefined)?.code;
 
 export async function newProcessedJob(url: string, partnerId = 'test-verifier'): Promise<string> {
-  const created = await call(url, '/api/jobs', { method: 'POST', body: { partnerId } });
+  const created = await call(url, '/api/jobs', { method: 'POST', body: { partnerId, surface: 'app' } });
   const jobId = created.json.jobId as string;
   await call(url, `/api/jobs/${jobId}/process`, { method: 'POST' });
   return jobId;

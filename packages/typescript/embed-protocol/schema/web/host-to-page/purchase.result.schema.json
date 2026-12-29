@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/web/host-to-page/purchase.result.schema.json",
+  "title": "web, host to page: purchase.result",
+  "description": "Payload of the message `type` on the web surface (the page in an iframe on a partner website).",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+        },
+        "paymentRef": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "succeeded",
+            "pending"
+          ]
+        }
+      },
+      "required": [
+        "jobId",
+        "paymentRef",
+        "status"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "pattern": "^(?:([a-z]{2})-)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+        },
+        "paymentRef": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "status": {
+          "type": "string",
+          "const": "failed"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "not_entitled",
+            "unlock_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "jobId",
+        "paymentRef",
+        "status",
+        "reason"
+      ]
+    }
+  ]
+}

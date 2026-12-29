@@ -4,7 +4,6 @@ description: What a native host (iOS, Android, Flutter or any WebView stack) doe
 documents: [embed-protocol]
 sidebar:
   label: The host contract
-  order: 1
 ---
 
 Without React Native, your app implements the host side of the bridge itself. It is a small, well-defined job: a
@@ -44,8 +43,10 @@ the platform pages.
 7. **Finish after the unlock.** The page had the receipt checked: when `job.completed` arrives for the job. Your own
    backend: when it
    answered success. A `duplicate_purchase` error names a purchase to finish **and refund**.
-8. **Deliver.** Store `job.completed` idempotently by `jobId` and copy the files (links expire after 30 days):
-   [receiving the files](/how-it-works/receiving-files/#any-native-app-download-from-the-urls).
+8. **Deliver.** Store `job.completed` idempotently by `jobId` and copy the files (links expire after 30 days): code
+   for [iOS](/integrate/native-app/ios/#store-the-files) and
+   [Android](/integrate/native-app/android/#store-the-files). A link that fails before it expires: reopen the job for a
+   fresh `job.completed`.
    Handle `artifact.save` / `artifact.share` if you granted them.
 9. **Navigate.** Show `stepChanged.title` in your header; while the page reported `canGoBack: true`, the system back
    gesture sends `back`; close on `close` and on a fatal `error`.
@@ -54,8 +55,7 @@ the platform pages.
     `purchase.result` when a pending one resolves while the page is open), and reopen paid jobs you have not
     delivered: the page sends `job.completed` again.
 
-Rules 6–11 are the ones that protect a paid photo; see [payments and trust](/how-it-works/payments-and-trust/) and
-[delivery and recovery](/how-it-works/delivery-and-recovery/).
+Rules 6–11 are the ones that protect a paid photo: [store purchases](/set-up-payments/store-purchases/) explains why.
 
 ## Flutter and other stacks
 
@@ -66,5 +66,5 @@ list above is the same.
 
 :::tip[Next step]
 Walk through [iOS](/integrate/native-app/ios/) or [Android](/integrate/native-app/android/), then
-[set up payments](/set-up-payments/snap4id-checks/).
+[set up the purchase check](/set-up-payments/snap4id-checks/).
 :::

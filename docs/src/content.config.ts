@@ -11,7 +11,7 @@ export const collections = {
     schema: docsSchema({
       extend: z.object({
         documents: z
-          .array(z.enum(['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier']))
+          .array(z.enum(['app-embed', 'embed-protocol', 'partner-api', 'purchase-verifier', 'web-embed']))
           .min(1)
           .optional(),
         // Polish pages: the first 12 hex digits of the SHA-256 of the English page they translate (site tests).

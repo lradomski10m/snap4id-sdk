@@ -89,3 +89,131 @@ export const invalidHostToWeb: Record<HostToWebType, unknown> = {
   [HostToWeb.consentChanged]: { consent: { statistics: 'yes' } },
   [HostToWeb.error]: { code: 'maintenance', fatal: false },
 };
+
+/** Valid payloads per page → host type of the web surface, the smallest and the fullest form. */
+export const validWebPageToHost: Record<WebToHostType<'web'>, unknown[]> = {
+  [WebToHost.hello]: [
+    { protocolVersion: '1.0', page: { partnerId: 'test-web' }, payment: 'partner' },
+    { protocolVersion: '1.0', page: { partnerId: 'test-web', jobId: ZONED }, payment: 'snap4id' },
+  ],
+  [WebToHost.jobCreated]: [{ jobId: ZONED }, { jobId: UUID }],
+  [WebToHost.purchaseRequest]: [{ jobId: ZONED, paymentRef: REF }],
+  [WebToHost.jobCompleted]: [
+    { jobId: ZONED, orderCode: 'ABC123', artifacts: [sampleArtifact] },
+    {
+      jobId: UUID,
+      orderCode: 'ABC123',
+      artifacts: [
+        sampleArtifact,
+        {
+          ...sampleArtifact,
+          code: 'sheet',
+          title: '',
+          url: 'https://files.example/x',
+          expiresAt: '2026-11-13T11:00:00.5+01:00',
+        },
+      ],
+    },
+  ],
+  [WebToHost.canGoBack]: [{ canGoBack: true }, { canGoBack: false }],
+  [WebToHost.stepChanged]: [{ step: 'capture' }, { step: 'done', title: 'Ready' }],
+  [WebToHost.close]: [{}],
+  [WebToHost.error]: [
+    { code: 'job_not_found', fatal: true },
+    { code: 'maintenance', fatal: false, message: 'kill switch' },
+    { code: 'duplicate_purchase', fatal: false, paymentRef: REF },
+  ],
+};
+
+/** Invalid payloads per page → host type of the web surface. */
+export const invalidWebPageToHost: Record<WebToHostType<'web'>, unknown[]> = {
+  [WebToHost.hello]: [
+    // An app hello: no `payment`.
+    { protocolVersion: '1.0', page: { partnerId: 'test-web' }, trustMode: 'verifier' },
+    { protocolVersion: '1.0', page: { partnerId: 'test-web' }, payment: 'free' },
+    { protocolVersion: '1', page: { partnerId: 'test-web' }, payment: 'partner' },
+    { protocolVersion: '1.0', page: { partnerId: '' }, payment: 'partner' },
+    { protocolVersion: '1.0', page: { partnerId: 'test-web', jobId: 'nope' }, payment: 'partner' },
+    { protocolVersion: '1.0', payment: 'partner' },
+    [],
+    null,
+  ],
+  [WebToHost.jobCreated]: [{}, { jobId: 'nope' }, { jobId: 7 }, { jobId: `${ZONED}\n` }],
+  [WebToHost.purchaseRequest]: [
+    { jobId: ZONED },
+    { paymentRef: REF },
+    { jobId: ZONED, paymentRef: UUID.toUpperCase() },
+  ],
+  [WebToHost.jobCompleted]: [
+    { jobId: ZONED, orderCode: 'A', artifacts: [] },
+    { jobId: ZONED, orderCode: '', artifacts: [sampleArtifact] },
+    { jobId: ZONED, orderCode: 'A', artifacts: {} },
+    ...[
+      { url: 'javascript:alert(1)' },
+      { url: 'data:text/html,x' },
+      { url: '/files/x' },
+      { url: 'http://' },
+      { filename: '../x' },
+      { filename: '..' },
+      { expiresAt: '2026-11-13' },
+      { expiresAt: '2026-02-30T11:00:00Z' },
+      { mimeType: '' },
+      { title: null },
+    ].map((change) => ({ jobId: ZONED, orderCode: 'A', artifacts: [{ ...sampleArtifact, ...change }] })),
+  ],
+  [WebToHost.canGoBack]: [{ canGoBack: 'yes' }, {}],
+  [WebToHost.stepChanged]: [{ step: 'elsewhere' }, { step: 'done', title: 1 }],
+  [WebToHost.close]: ['now', null, []],
+  [WebToHost.error]: [
+    { code: 'not_a_code', fatal: true },
+    { code: 'job_not_found', fatal: false },
+    { code: 'duplicate_purchase', fatal: false },
+    // Script-only codes never travel as a message.
+    { code: 'load_timeout', fatal: true },
+  ],
+};
+
+/** Valid payloads per host → page type of the web surface. */
+export const validWebHostToPage: Record<HostToWebType<'web'>, unknown[]> = {
+  [HostToWeb.hello]: [
+    { protocolVersion: '1.0', platform: 'web', appVersion: '1.0.0', display: 'modal' },
+    {
+      protocolVersion: '1.0',
+      platform: 'web',
+      appVersion: '1.0.0',
+      display: 'inline',
+      consent: { statistics: true },
+      theme: { 'color.primary': '#ff0000' },
+      copy: { 'payment.order': { pl: 'Pobierz' } },
+    },
+  ],
+  [HostToWeb.purchaseResult]: [
+    { jobId: ZONED, paymentRef: REF, status: 'succeeded' },
+    { jobId: ZONED, paymentRef: REF, status: 'pending' },
+    { jobId: ZONED, paymentRef: REF, status: 'failed', reason: 'not_entitled' },
+    { jobId: ZONED, paymentRef: REF, status: 'failed', reason: 'unlock_unavailable' },
+  ],
+  [HostToWeb.back]: [{}],
+  [HostToWeb.consentChanged]: [{ consent: { statistics: false } }],
+  [HostToWeb.error]: [{ code: 'unsupported_protocol', fatal: true }],
+};
+
+/** Invalid payloads per host → page type of the web surface. */
+export const invalidWebHostToPage: Record<HostToWebType<'web'>, unknown[]> = {
+  [HostToWeb.hello]: [
+    { protocolVersion: '1.0', platform: 'web', appVersion: '1.0.0' },
+    { protocolVersion: '1.0', platform: 'web', appVersion: '1.0.0', display: 'tab' },
+    { protocolVersion: '1.0', platform: 'ios', appVersion: '1.0.0', display: 'modal' },
+    { protocolVersion: '1.0', platform: 'test', appVersion: '1.0.0', display: 'modal' },
+  ],
+  [HostToWeb.purchaseResult]: [
+    { jobId: ZONED, status: 'succeeded' },
+    { jobId: ZONED, paymentRef: REF, status: 'cancelled' },
+    { jobId: ZONED, paymentRef: REF, status: 'busy' },
+    { jobId: ZONED, paymentRef: REF, status: 'failed' },
+    { jobId: ZONED, paymentRef: REF, status: 'failed', reason: 'store offline' },
+  ],
+  [HostToWeb.back]: [7],
+  [HostToWeb.consentChanged]: [{ consent: { statistics: 'yes' } }, {}],
+  [HostToWeb.error]: [{ code: 'maintenance', fatal: false }],
+};

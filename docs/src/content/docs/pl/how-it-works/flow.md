@@ -1,92 +1,80 @@
 ---
-title: Proces krok po kroku
-description: Od otwarcia strony do plików w aplikacji - wszystkie wiadomości mostka po kolei, niezależnie od tego, kto sprawdza zakup.
-documents: [embed-protocol, app-embed]
-sourceHash: 'f21572975f55'
-sidebar:
-  label: Proces krok po kroku
-  order: 1
+title: Przebieg procesu
+description: Od otwarcia strony Snap4ID do gotowych plików - co jest wspólne, a potem krok po kroku w aplikacji mobilnej i w serwisie internetowym.
+documents: [embed-protocol, app-embed, web-embed]
+sourceHash: 'e1b81060015d'
 ---
 
-Tak wygląda komunikacja niezależnie od sposobu hostowania strony. Komponent React Native wykonuje wszystkie kroki
-hosta za Państwa; host natywny implementuje je samodzielnie (zob. [dowolna aplikacja natywna](/pl/integrate/native-app/)).
+Każde zdjęcie przechodzi przez te same cztery kroki:
+
+1. **Otwarcie.** Aplikacja lub serwis otwiera stronę Snap4ID i wymienia z nią informacje, dopóki jest otwarta.
+2. **Zdjęcie.** Użytkownik robi lub wybiera zdjęcie. Snap4ID tworzy dla niego **zlecenie**, podaje Państwu jego
+   identyfikator, przetwarza zdjęcie i pokazuje podgląd.
+3. **Płatność lub odblokowanie.** Użytkownik naciska przycisk zamówienia. Zdjęcie zostaje opłacone lub przyznane, a serwer
+   je odblokowuje.
+4. **Pliki.** Strona pokazuje pliki i informuje Państwa, że zdjęcie jest gotowe.
+
+Użytkownik może przerwać w dowolnym momencie i [wrócić](/pl/how-it-works/delivery-and-recovery/).
+
+## W aplikacji
+
+Aplikacja otwiera stronę w WebView, na pełnym ekranie. [Komponent React Native](/pl/integrate/react-native/) wykonuje
+wszystkie kroki za Państwa; [inna aplikacja natywna](/pl/integrate/native-app/) robi to sama.
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant P as Strona Snap4ID
-  participant H as Państwa aplikacja (host)
+  participant H as Państwa aplikacja
   participant S as Sklep
-  participant R as Sprawdzenie zakupu
+  participant R as Sprawdzenie zakupu (serwer)
   participant SV as Snap4ID
 
-  H->>P: otwarcie https://snap4.id/embed/{partnerId} (najpierw wstrzyknięty shim)
-  P->>H: hello (trustMode, productIds)
-  H-->>P: odpowiedź hello (platforma, zgoda)
-  H-->>P: price.result (cena produktu ze sklepu)
-  P->>SV: przesłanie i przetworzenie zdjęcia
-  P->>H: job.created
-  P->>H: purchase.request (productId, paymentRef)
-  H->>S: zakup powiązany z paymentRef
-  S-->>H: zakup + potwierdzenie (niezakończony)
-  H->>R: potwierdzenie (przez stronę lub do Państwa backendu)
-  R->>SV: weryfikacja i odblokowanie zlecenia
-  H-->>P: purchase.result
-  SV-->>P: zlecenie opłacone, linki podpisane
-  P->>H: job.completed (orderCode, pliki)
+  H->>P: otwarcie strony w WebView
+  P->>H: zdjęcie rozpoczęte (identyfikator zlecenia)
+  P->>H: użytkownik nacisnął przycisk zamówienia
+  H->>S: zakup zdjęcia
+  S-->>H: zakup i jego potwierdzenie
+  H->>R: potwierdzenie (przez stronę lub z aplikacji)
+  R->>SV: potwierdzenie poprawne: podpisane odblokowanie
+  SV-->>P: zlecenie opłacone, pliki gotowe
+  P->>H: zdjęcie gotowe, z plikami
   H->>S: zakończenie zakupu
-  H->>H: skopiowanie plików
-  P->>H: close
 ```
 
-## 1. Otwarcie strony
+Zakup sprawdza Snap4ID albo Państwo. Wszystkie wiadomości i zasady, które chronią opłacone zdjęcie:
+[zakupy w sklepie](/pl/set-up-payments/store-purchases/).
 
-Aplikacja ładuje na pełnym ekranie `https://snap4.id/embed/{partnerId}` (lub `/embed/{partnerId}/job/{jobId}`, aby
-ponownie otworzyć zlecenie). Zanim uruchomi się jakikolwiek skrypt strony, wstrzykuje **shim**, który definiuje
-mostek. W buildzie produkcyjnym ładowany jest wyłącznie `https://snap4.id`.
+## W serwisie internetowym
 
-## 2. Handshake
+Nasz [skrypt](/pl/integrate/web/) otwiera stronę w ramce (iframe) i z nią rozmawia. Żadnych wiadomości nie trzeba pisać
+samodzielnie.
 
-Strona wysyła `hello` z informacją, kto sprawdza Państwa zakupy, i wskazuje Państwa produkt (identyfikator produktu
-dla każdego sklepu przekazany Snap4ID przy wdrożeniu); aplikacja od razu odpowiada własnym `hello`: platforma, wersja
-aplikacji, zgoda użytkownika na analitykę, możliwości ekranu końcowego (Zapisz / Udostępnij) oraz opcjonalne
-nadpisania motywu i tekstów. Brak odpowiedzi w czasie handshake’u ⇒ `handshake_timeout`. Następnie aplikacja sprawdza
-cenę produktu w swoim sklepie i wysyła ją (`price.result`) na przycisk zamówienia.
+Gdy zdjęcie **odblokowują Państwo**:
 
-## 3. Zdjęcie i przetwarzanie
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Strona Snap4ID
+  participant H as Państwa strona (skrypt)
+  participant B as Państwa serwer
+  participant SV as Snap4ID
 
-Użytkownik robi lub wybiera zdjęcie na stronie (aplikacja udostępnia aparat i wybór plików). Strona wysyła
-`job.created` z identyfikatorem zlecenia, przetwarza zdjęcie i pokazuje podgląd oraz cenę. Nawigacja przechodzi
-przez mostek: `stepChanged` podaje tytuł do nagłówka, `canGoBack` mówi, czy systemowy gest wstecz ma cofnąć stronę
-(`back`), czy zamknąć proces.
+  H->>P: otwarcie strony w ramce (iframe)
+  P->>H: zdjęcie rozpoczęte (identyfikator zlecenia)
+  H->>B: zapisanie, czyje to zdjęcie
+  P->>H: użytkownik nacisnął przycisk zamówienia
+  H->>B: żądanie odblokowania z sesją użytkownika
+  B->>SV: podpisane odblokowanie
+  B-->>H: unlocked, pending lub denied
+  SV-->>P: zlecenie opłacone, pliki gotowe
+  P->>H: zdjęcie gotowe
+```
 
-## 4. Zakup
+Gdy **użytkownik płaci Snap4ID**, płatność odbywa się na stronie. Kroki od 4 do 7 odpadają: nie ma czego odblokowywać.
 
-Użytkownik naciska przycisk zamówienia: `purchase.request { jobId, productId, paymentRef, storeBinding }`. Aplikacja
-kupuje produkt konsumpcyjny z powiązaniem ze sklepem (App Store `appAccountToken`, Google Play `obfuscatedProfileId`),
-dzięki czemu potwierdzenie wskazuje referencję płatności zlecenia. Zakup na razie pozostaje **niezakończony**.
-
-## 5. Sprawdzenie potwierdzenia i odblokowanie
-
-- **Sprawdza Snap4ID lub nasz serwer weryfikatora:** aplikacja odpowiada `purchase.result { status: 'succeeded', receipt }`; strona wysyła
-  potwierdzenie do weryfikatora (Snap4ID lub Państwa serwera), który je sprawdza i odblokowuje zlecenie.
-- **Własny backend:** aplikacja wysyła potwierdzenie do backendu, który je sprawdza i wywołuje `unlock` w Partner
-  API; następnie aplikacja odpowiada `purchase.result { status: 'succeeded' }` bez potwierdzenia.
-
-Szczegóły, ceny i zwroty: [płatności i zaufanie](/pl/how-it-works/payments-and-trust/).
-
-## 6. Dostarczenie
-
-Gdy zlecenie jest opłacone, a każdy plik ma link, strona wysyła `job.completed { jobId, orderCode, artifacts }`. To
-sygnał do **zakończenia zakupu w sklepie** (gdy potwierdzenie sprawdziła strona) i **skopiowania plików**. Państwa backend może też
-otrzymać podpisany webhook `job.paid`. Ekran końcowy pokazuje pliki (lub przekazuje je do Państwa interfejsu) i
-wysyła `close`.
-
-Czym są pliki i jak je przechowywać, pokazywać i udostępniać: [odbiór plików](/pl/how-it-works/receiving-files/).
-Jeśli aplikacja zostanie przerwana w dowolnym momencie, kolejne uruchomienie kontynuuje: zob.
-[dostarczanie i odzyskiwanie](/pl/how-it-works/delivery-and-recovery/).
+Co trzeba zbudować w każdym wariancie: [płatności w serwisie](/pl/integrate/web/payments/).
 
 :::tip[Następny krok]
-[Płatności i zaufanie](/pl/how-it-works/payments-and-trust/): kto sprawdza potwierdzenie i dlaczego zakup pozostaje
-niezakończony.
+[Płatność i odblokowanie](/pl/how-it-works/payments-and-trust/): kto komu płaci i dlaczego zawsze decyduje serwer.
 :::

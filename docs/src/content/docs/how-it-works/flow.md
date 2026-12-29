@@ -1,89 +1,78 @@
 ---
-title: The flow, step by step
-description: From opening the page to the files in your app - every bridge message in order, whoever checks the purchase.
-documents: [embed-protocol, app-embed]
-sidebar:
-  label: The flow, step by step
-  order: 1
+title: The flow
+description: From opening the Snap4ID page to the finished files - what is the same everywhere, then step by step in a mobile app and on a website.
+documents: [embed-protocol, app-embed, web-embed]
 ---
 
-This is what happens on the wire whichever way you host the page. The React Native component performs every host
-step for you; a native host implements them (see [any native app](/integrate/native-app/)).
+Every photo goes through the same four steps:
+
+1. **Open.** Your app or website opens the Snap4ID page. The two connect and stay in touch while the page is open.
+2. **Photo.** The user takes or picks a photo. Snap4ID creates a **job** for it, tells you the job's id, processes the
+   photo and shows a preview.
+3. **Payment or unlock.** The user presses the order button. The photo is paid or approved, and a server unlocks it.
+4. **Files.** The page shows the files and tells you that the photo is ready.
+
+The user can stop at any point and [come back](/how-it-works/delivery-and-recovery/).
+
+## In an app
+
+Your app opens the page in a WebView, full screen. The [React Native component](/integrate/react-native/) does every
+step for you; [any other native app](/integrate/native-app/) does them itself.
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant P as Snap4ID page
-  participant H as Your app (host)
+  participant H as Your app
   participant S as Store
-  participant R as Purchase check
+  participant R as Purchase check (server)
   participant SV as Snap4ID
 
-  H->>P: open https://snap4.id/embed/{partnerId} (shim injected first)
-  P->>H: hello (trustMode, productIds)
-  H-->>P: hello reply (platform, consent)
-  H-->>P: price.result (store price of the product)
-  P->>SV: upload + process photo
-  P->>H: job.created
-  P->>H: purchase.request (productId, paymentRef)
-  H->>S: buy, bound to paymentRef
-  S-->>H: purchase + receipt (left unfinished)
-  H->>R: receipt (via the page, or to your backend)
-  R->>SV: verify and unlock the job
-  H-->>P: purchase.result
-  SV-->>P: job paid, links signed
-  P->>H: job.completed (orderCode, files)
+  H->>P: open the page in a WebView
+  P->>H: photo started (job id)
+  P->>H: the user pressed the order button
+  H->>S: buy the photo
+  S-->>H: purchase and its receipt
+  H->>R: receipt (through the page, or from your app)
+  R->>SV: receipt is good: signed unlock
+  SV-->>P: job paid, files ready
+  P->>H: photo ready, with the files
   H->>S: finish the purchase
-  H->>H: copy the files
-  P->>H: close
 ```
 
-## 1. Open the page
+The purchase check is run by Snap4ID, or by you. Every message, and the rules that keep a paid photo safe:
+[store purchases](/set-up-payments/store-purchases/).
 
-Your app loads `https://snap4.id/embed/{partnerId}` (or `/embed/{partnerId}/job/{jobId}` to reopen a job) full
-screen. Before any of the page's scripts run, it injects the **shim**, which defines the bridge. Only
-`https://snap4.id` is ever loaded in a release build.
+## On a website
 
-## 2. Handshake
+Our [script](/integrate/web/) opens the page in an iframe and talks to it. You write no messages yourself.
 
-The page sends `hello` saying who checks your purchases and naming your product (the store product id per store you gave
-Snap4ID at onboarding); your app answers at once with its own `hello`: platform, app version, the user's analytics
-consent, what the done screen may offer (Save / Share), and optional theme and text overrides. No answer within the
-handshake time ⇒ `handshake_timeout`. Then your app looks up the product's price in its store and sends it
-(`price.result`) for the order button.
+When **you unlock** the photo:
 
-## 3. Capture and process
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Snap4ID page
+  participant H as Your web page (script)
+  participant B as Your server
+  participant SV as Snap4ID
 
-The user takes or picks a photo inside the page (your app grants camera and file-chooser access). The page sends
-`job.created` with the job id, processes the photo and shows the preview and the price. Navigation goes through the
-bridge: `stepChanged` titles your header, `canGoBack` tells you whether the system back gesture should go to the page
-(`back`) or close the flow.
+  H->>P: open the page in an iframe
+  P->>H: photo started (job id)
+  H->>B: save whose photo it is
+  P->>H: the user pressed the order button
+  H->>B: unlock request, with the user's session
+  B->>SV: signed unlock
+  B-->>H: unlocked, pending or denied
+  SV-->>P: job paid, files ready
+  P->>H: photo ready
+```
 
-## 4. Purchase
+When **the user pays Snap4ID**, the payment happens inside the page. Steps 4 to 7 fall away: there is nothing to
+unlock.
 
-The user presses the order button: `purchase.request { jobId, productId, paymentRef, storeBinding }`. Your app buys
-the consumable product with the store binding (App Store `appAccountToken`, Google Play `obfuscatedProfileId`), so the
-receipt names the job's payment ref. It keeps the purchase **unfinished** for now.
-
-## 5. Check the receipt and unlock
-
-- **Snap4ID checks, or our verifier server:** your app answers `purchase.result { status: 'succeeded', receipt }`; the page posts the receipt
-  to Snap4ID's verifier, which checks it and unlocks the job.
-- **Your own backend:** your app sends the receipt to your backend, which checks it and calls the Partner API `unlock`;
-  then your app answers `purchase.result { status: 'succeeded' }` without a receipt.
-
-Details, prices and refunds: [payments and trust](/how-it-works/payments-and-trust/).
-
-## 6. Deliver
-
-Once paid and every file has a link, the page sends `job.completed { jobId, orderCode, artifacts }`. That is your
-signal to **finish the store purchase** (when the page had the receipt checked) and to **copy the files**. Your backend can also receive
-the signed `job.paid` webhook. The done screen then shows the files (or hands over to your UI) and sends `close`.
-
-What the files are and how to store, show and share them: [receiving the files](/how-it-works/receiving-files/).
-If the app is killed anywhere in between, the next start picks up: see
-[delivery and recovery](/how-it-works/delivery-and-recovery/).
+What to build for each: [website payments](/integrate/web/payments/).
 
 :::tip[Next step]
-[Payments and trust](/how-it-works/payments-and-trust/): who checks the receipt and why the purchase stays unfinished.
+[Payment and unlocking](/how-it-works/payments-and-trust/): who pays whom, and why a server always decides.
 :::

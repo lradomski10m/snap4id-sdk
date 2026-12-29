@@ -16,6 +16,7 @@ export const ErrorCode = {
   paymentRefMismatch: 'payment_ref_mismatch',
   unknownProduct: 'unknown_product',
   environmentNotAllowed: 'environment_not_allowed',
+  invalidPlatform: 'invalid_platform',
   transactionAlreadyUsed: 'transaction_already_used',
   alreadyPaid: 'already_paid',
   jobNotPayable: 'job_not_payable',
@@ -126,7 +127,19 @@ export class EnvironmentNotAllowedError extends PartnerApiError {
   }
 }
 
-/** `409`: the transaction already unlocked another job. */
+/** `400`: `platform` does not fit the job: `web` for a photo made in an app, or the reverse. */
+export class InvalidPlatformError extends PartnerApiError {
+  readonly code = ErrorCode.invalidPlatform;
+  readonly retryable = false;
+  constructor(init: PartnerApiErrorInit) {
+    super(init, describe(init, 'platform does not fit the job'));
+  }
+}
+
+/**
+ * `409`: the transaction is bound to another job. On `web` this can also happen for a moment just after a grant was
+ * let go: wait a second and try once more before you count the grant as used.
+ */
 export class TransactionAlreadyUsedError extends PartnerApiError {
   readonly code = ErrorCode.transactionAlreadyUsed;
   readonly retryable = false;
@@ -135,7 +148,11 @@ export class TransactionAlreadyUsedError extends PartnerApiError {
   }
 }
 
-/** `409`: the job was paid by a different transaction; this one is consumed — refund it. */
+/**
+ * `409`: the job was paid by a different transaction.
+ * In an app, this store purchase is consumed: refund it. On `web`, Snap4ID lets your grant go again: it is free, and you
+ * can use it for another photo.
+ */
 export class AlreadyPaidError extends PartnerApiError {
   readonly code = ErrorCode.alreadyPaid;
   readonly retryable = false;
@@ -238,6 +255,7 @@ export const contractErrorClasses = {
   payment_ref_mismatch: PaymentRefMismatchError,
   unknown_product: UnknownProductError,
   environment_not_allowed: EnvironmentNotAllowedError,
+  invalid_platform: InvalidPlatformError,
   transaction_already_used: TransactionAlreadyUsedError,
   already_paid: AlreadyPaidError,
   job_not_payable: JobNotPayableError,

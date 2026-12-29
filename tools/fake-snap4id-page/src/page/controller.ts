@@ -8,73 +8,41 @@ import {
   Step,
   TrustMode,
   WebToHost,
-  parseHostCopy,
-  statisticsAllowed,
   storeBindingFor,
+  type AppPlatform,
   type Artifact,
-  type Consent,
   type HostToWebMessage,
   type HostToWebPayload,
   type ProductPrices,
   type StoreProductIds,
 } from '@snap4id-sdk/embed-protocol';
 import { createPageBridge, type PageBridge } from '@snap4id-sdk/embed-protocol/page';
+import {
+  DEFAULT_POLL_ATTEMPTS,
+  DEFAULT_POLL_MS,
+  JobStatus,
+  MAIN_ARTIFACT_CODE,
+  consentText,
+  createApi,
+  errorCodeOf,
+  hostOverridesText,
+  parseLaunchRoute,
+  waitForLinks,
+  sleep,
+  type JobView,
+  type PageOptions,
+} from './common';
 import { buildUi, Ids, type Ui } from './ui';
 
 export const PRODUCT_ID = 'dev.snap4id.test.photo';
-const JobStatus = { processed: 'processed', payment: 'payment', paid: 'paid' } as const;
-const MAIN_ARTIFACT_CODE = 'photo-main';
-const DEFAULT_POLL_MS = 500;
-const DEFAULT_POLL_ATTEMPTS = 120;
 
-export interface PageOptions {
-  window: object;
-  document: Document;
-  fetch: typeof fetch;
-  pathname: string;
-  search: string;
-  pollMs?: number;
-  pollAttempts?: number;
-}
-
-interface JobView {
-  jobId: string;
-  status: string;
-  orderCode: string;
-  expiresAt?: string;
-  artifacts: Partial<Artifact>[];
-}
+export { parseLaunchRoute, type PageOptions };
 
 /** The embed config subset the page needs: the trust mode and the partner's store product per platform. */
 interface EmbedConfig {
   trust_mode: TrustMode;
-  products?: Partial<Record<Platform, string>>;
+  products?: Partial<Record<AppPlatform, string>>;
 }
-
-type ApiBody = Record<string, unknown>;
-
-/** The error code of an API error body: `{ error: { code } }` (or a bare string). */
-function errorCodeOf(body: ApiBody): string | undefined {
-  const error = body.error;
-  if (typeof error === 'string') return error;
-  if (error && typeof error === 'object') return (error as { code?: string }).code;
-  return undefined;
-}
-
-interface LaunchRoute {
-  partnerId: string;
-  jobId?: string;
-}
-
-const EMBED_PATH = /^\/embed\/([\w-]+)(?:\/job\/([\w-]+))?\/?$/;
-
-export function parseLaunchRoute(pathname: string): LaunchRoute {
-  const match = EMBED_PATH.exec(pathname);
-  if (!match) return { partnerId: 'unknown' };
-  return { partnerId: match[1] as string, ...(match[2] ? { jobId: match[2] } : {}) };
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Wire the page: bridge, controls, resume and auto modes. Returns once wired (flows continue in the background). */
 export function startPage(options: PageOptions): void {
@@ -87,7 +55,7 @@ export function startPage(options: PageOptions): void {
   let jobId: string | undefined = route.jobId;
   let doneScreen: HostToWebPayload<typeof HostToWeb.hello>['doneScreen'] = DoneScreen.all;
   let artifacts: Artifact[] = [];
-  let platform: Platform = Platform.test;
+  let platform: AppPlatform = Platform.test;
   let trustMode: TrustMode | undefined;
   /** The product per store named in the hello (from the embed config). */
   let productIds: StoreProductIds = {};
@@ -102,6 +70,8 @@ export function startPage(options: PageOptions): void {
     resolveHello = resolve;
   });
 
+  const api = createApi(options.fetch);
+
   const bridge: PageBridge = createPageBridge({
     window: options.window,
     onMessage: onHostMessage,
@@ -111,16 +81,6 @@ export function startPage(options: PageOptions): void {
       ui.logMessage('out', sent.type, sent.payload);
     },
   });
-
-  async function api(path: string, init?: { method: string; body?: unknown }) {
-    const response = await options.fetch(path, {
-      method: init?.method ?? 'GET',
-      headers: { 'content-type': 'application/json' },
-      ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
-    });
-    const body = (await response.json().catch(() => ({}))) as ApiBody;
-    return { status: response.status, ok: response.ok, body };
-  }
 
   function requireJob(): string | null {
     if (jobId) return jobId;
@@ -133,8 +93,8 @@ export function startPage(options: PageOptions): void {
     if (message.type === HostToWeb.hello) {
       doneScreen = message.payload.doneScreen ?? DoneScreen.all;
       platform = message.payload.platform;
-      showConsent(message.payload.consent);
-      showHostOverrides(message.payload);
+      ui.setConsent(consentText(message.payload.consent));
+      ui.setHostOverrides(hostOverridesText(message.payload));
       showPrice();
       resolveHello();
     } else if (message.type === HostToWeb.priceResult) {
@@ -145,32 +105,10 @@ export function startPage(options: PageOptions): void {
     } else if (message.type === HostToWeb.back) {
       ui.setStatus('Host asked to go back');
     } else if (message.type === HostToWeb.consentChanged) {
-      showConsent(message.payload.consent);
+      ui.setConsent(consentText(message.payload.consent));
     } else {
       ui.setStatus(`Host error ${message.payload.code}: ${message.payload.message}`);
     }
-  }
-
-  /** Statistics shown on only when the host explicitly granted it; marketing is always off in embed mode. */
-  /**
-   * Echo of the host overrides for the test host flows: the theme keys with their values and the copy ids
-   * the real page would accept, with their texts (as text). The fake page applies neither.
-   */
-  function showHostOverrides(hello: HostToWebPayload<typeof HostToWeb.hello>): void {
-    const theme = Object.entries(hello.theme ?? {}).map(([key, value]) => `${key}=${value}`);
-    const { copy, issues } = parseHostCopy(hello.copy);
-    const texts = Object.entries(copy).map(
-      ([id, locales]) =>
-        `${id}: ${Object.entries(locales ?? {})
-          .map(([l, t]) => `${l} "${t}"`)
-          .join(', ')}`,
-    );
-    const parts = [
-      `Host theme: ${theme.length > 0 ? theme.join(', ') : 'none'}`,
-      `Host copy: ${texts.length > 0 ? texts.join('; ') : 'none'}`,
-      ...(issues.length > 0 ? [`dropped: ${issues.map((i) => `${i.id ?? 'copy'} ${i.code}`).join(', ')}`] : []),
-    ];
-    ui.setHostOverrides(parts.join(' · '));
   }
 
   /**
@@ -183,10 +121,6 @@ export function startPage(options: PageOptions): void {
     ui.setPrice(price ? `Price: ${price.display_price}` : 'Price: none');
   }
 
-  function showConsent(consent?: Consent): void {
-    ui.setConsent(`Consent: statistics ${statisticsAllowed(consent) ? 'on' : 'off'}, marketing off`);
-  }
-
   async function guarded(action: () => Promise<unknown>): Promise<void> {
     try {
       await action();
@@ -196,7 +130,7 @@ export function startPage(options: PageOptions): void {
   }
 
   async function createJob(): Promise<void> {
-    const response = await api('/api/jobs', { method: 'POST', body: { partnerId: route.partnerId } });
+    const response = await api('/api/jobs', { method: 'POST', body: { partnerId: route.partnerId, surface: 'app' } });
     if (!response.ok) throw new Error(`create job: ${response.status}`);
     jobId = response.body.jobId as string;
     ui.setJobId(jobId);
@@ -309,23 +243,6 @@ export function startPage(options: PageOptions): void {
     else ui.setStatus('Paid. Tap Complete');
   }
 
-  /** The deliverables, only once every one has a link and the job's expiry; polls the job until then. */
-  async function waitForLinks(id: string, first: JobView): Promise<Artifact[] | null> {
-    let job = first;
-    for (let attempt = 0; attempt < pollAttempts; attempt++) {
-      const list = job.artifacts ?? [];
-      const expiresAt = job.expiresAt;
-      const complete =
-        list.length > 0 && list.every((a) => a.url && a.expiresAt && (!expiresAt || a.expiresAt === expiresAt));
-      if (complete) return list as Artifact[];
-      await sleep(pollMs);
-      const response = await api(`/api/jobs/${id}`);
-      if (!response.ok) return null;
-      job = response.body as unknown as JobView;
-    }
-    return null;
-  }
-
   async function completeJob(): Promise<void> {
     const id = requireJob();
     if (!id) return;
@@ -335,7 +252,7 @@ export function startPage(options: PageOptions): void {
       ui.setStatus('Job is not paid yet');
       return;
     }
-    const ready = await waitForLinks(id, job);
+    const ready = await waitForLinks(api, job, pollMs, pollAttempts);
     if (!ready) {
       bridge.send(WebToHost.error, {
         code: ErrorCode.artifacts_unavailable,

@@ -1,0 +1,11 @@
+{
+  "payment_ref": "3b241101-e2bb-4255-8caf-4136c566a962",
+  "platform": "web",
+  "transaction_id": "School_7:grant.8841-a",
+  "environment": "sandbox",
+  "price": {
+    "amount_minor": 1999,
+    "currency": "PLN"
+  },
+  "price_source": "host"
+}

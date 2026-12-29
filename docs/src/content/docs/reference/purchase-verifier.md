@@ -4,7 +4,6 @@ description: The verifier HTTP API the page calls, the partner configuration and
 documents: [purchase-verifier]
 sidebar:
   label: Purchase verifier
-  order: 5
 ---
 
 The receipt checks of Snap4ID's verifier, published as `@snap4id-sdk/purchase-verifier`: as a library for

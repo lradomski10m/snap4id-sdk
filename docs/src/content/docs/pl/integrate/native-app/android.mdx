@@ -2,10 +2,9 @@
 title: Android (WebView + Play Billing)
 description: Natywny host Android dla strony Snap4ID - shim na starcie dokumentu, nasłuch wiadomości, dostarczanie, zakup Play Billing i konsumpcja.
 documents: [embed-protocol]
-sourceHash: 'a32859681797'
+sourceHash: '5cc877790bb1'
 sidebar:
   label: Android
-  order: 3
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -114,6 +113,30 @@ odblokowania przez backend, a także dla `duplicate_purchase` (następnie zwróc
 zatwierdzony później staje się niezamówionym `purchase.result`, gdy strona jest otwarta) i ponownie otworzyć
 `/embed/{partnerId}/job/{jobId}` dla opłaconych, niedostarczonych zleceń.
 
+## Zapisanie plików
+
+Po `job.completed` należy pobrać każdy `url` do pamięci aplikacji, a potem oznaczyć zlecenie jako dostarczone. Jeśli nie
+wszystkie pliki zlecenia są zapisane, należy to powtórzyć przy kolejnym uruchomieniu.
+
+```kotlin
+// Android (OkHttp)
+fun store(completion: JobCompleted) {
+  val dir = File(context.filesDir, "snap4id/${completion.jobId}").apply { mkdirs() }
+  for (artifact in completion.artifacts) {
+    val target = File(dir, artifact.filename)
+    if (target.exists()) continue // idempotent
+    http.newCall(Request.Builder().url(artifact.url).build()).execute().use { response ->
+      check(response.isSuccessful) { "download failed: ${response.code}" }
+      response.body!!.byteStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+    }
+  }
+  markDelivered(completion.jobId)
+}
+```
+
+Do biblioteki zdjęć zapisuje `MediaStore`, a udostępnia `Intent.ACTION_SEND` z URI z `FileProvider`. Gdy strona wyśle
+`artifact.save` / `artifact.share`, należy zrobić to samo dla danego `code` ([ekran końcowy](/pl/customize/done-screen/)).
+
 :::tip[Następny krok]
-[Konfiguracja płatności](/pl/set-up-payments/snap4id-checks/), a następnie [test w testach wewnętrznych Play](/pl/test/google-play/).
+[Konfiguracja sprawdzania zakupów](/pl/set-up-payments/snap4id-checks/), a następnie [test w testach wewnętrznych Play](/pl/test/google-play/).
 :::

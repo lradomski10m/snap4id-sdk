@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.snap4id.com/embed-protocol/1.0/web/frames/ready.schema.json",
+  "title": "web frame: ready",
+  "description": "Page to parent, target `*`: the page listens. Sent again after every load.",
+  "type": "object",
+  "properties": {
+    "snap4id": {
+      "type": "string",
+      "const": "ready"
+    },
+    "v": {
+      "type": "number",
+      "const": 1
+    }
+  },
+  "required": [
+    "snap4id",
+    "v"
+  ]
+}

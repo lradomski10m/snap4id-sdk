@@ -1,16 +1,16 @@
 ---
-title: Wybór konfiguracji
-description: Dwie decyzje - jak aplikacja hostuje stronę i kto sprawdza zakup - oraz gdzie opisano każde połączenie.
+title: Wybór konfiguracji aplikacji
+description: Dwie decyzje dla aplikacji mobilnej - jak pokazuje stronę i kto sprawdza zakup w sklepie - oraz gdzie opisano każde połączenie.
 documents: [app-embed, embed-protocol, purchase-verifier]
-sourceHash: '78a2353cb9a0'
+sourceHash: '5b96fe00cfd3'
 sidebar:
   label: Wybór konfiguracji
+prev: false
 ---
 
-Każda integracja opiera się na dwóch niezależnych wyborach. Każdy z nich można później zmienić; strona pozostaje
-taka sama.
+Dla aplikacji mobilnych. Są dwie niezależne od siebie decyzje. Obie można później zmienić.
 
-## 1. Jak aplikacja hostuje stronę
+## 1. Jak aplikacja pokazuje stronę
 
 | | Komponent React Native | Dowolna aplikacja natywna |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ taka sama.
 | **Zakup w sklepie** | wbudowany (`expo-iap`) albo [własny kod sklepu](/pl/integrate/react-native/own-store/) | StoreKit 2 / Play Billing w aplikacji |
 | **Start** | [Komponent React Native](/pl/integrate/react-native/) | [Dowolna aplikacja natywna](/pl/integrate/native-app/) |
 
-## 2. Kto sp## 2. Kto sprawdza zakup?
+## 2. Kto sprawdza zakup?
 
 Zanim Snap4ID udostępni pliki, ktoś musi sprawdzić potwierdzenie zakupu ze sklepu i odblokować zlecenie. To
 sprawdzenie zawsze odbywa się na **serwerze**, nigdy w aplikacji: aplikację można zmodyfikować, więc sprawdzenie w
@@ -59,6 +59,6 @@ Nie mają Państwo pewności? Najlepiej zacząć od sprawdzania przez Snap4ID: p
 sprawdza potwierdzenie.
 
 :::tip[Następny krok]
-Proszę przeczytać, [jak przebiega proces](/pl/how-it-works/flow/), albo przejść od razu do
-[komponentu React Native](/pl/integrate/react-native/) lub [dowolnej aplikacji natywnej](/pl/integrate/native-app/).
+[Dodanie komponentu React Native](/pl/integrate/react-native/) albo
+[strona Snap4ID w dowolnej aplikacji natywnej](/pl/integrate/native-app/).
 :::

@@ -7,5 +7,10 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@snap4id-sdk/partner-app", "@snap4id-sdk/partner-backend", "@snap4id-sdk/docs-site"]
+  "ignore": [
+    "@snap4id-sdk/partner-app",
+    "@snap4id-sdk/partner-backend",
+    "@snap4id-sdk/partner-portal",
+    "@snap4id-sdk/docs-site"
+  ]
 }

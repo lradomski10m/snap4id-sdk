@@ -2,10 +2,9 @@
 title: Testy zakupów w Google Play
 description: Ścieżki testów wewnętrznych, testerzy licencji i konta testowe dla zakupów Play Billing w Snap4ID.
 documents: [app-embed, purchase-verifier]
-sourceHash: '1e72773fe6fb'
+sourceHash: '7fc1e596cb31'
 sidebar:
   label: Google Play
-  order: 3
 ---
 
 Play Billing wymaga buildu zainstalowanego z Google Play (ścieżka testowa) i konta Google, które Play Console traktuje
@@ -39,5 +38,5 @@ Zakupy testerów licencji są potwierdzeniami `sandbox`. Produkcja akceptuje je 
 - Przerwać aplikację zaraz po zapłacie i otworzyć ponownie: zdjęcie dociera, a zakup jest konsumowany dopiero wtedy.
 
 :::tip[Następny krok]
-[Testy backendu](/pl/test/your-backend/) albo [uruchomienie](/pl/go-live/checklist/).
+[Testy sprawdzania zakupów](/pl/test/your-backend/) albo [lista kontrolna uruchomienia](/pl/go-live/checklist/).
 :::

@@ -4,7 +4,6 @@ description: A native iOS host for the Snap4ID page - shim injection, the messag
 documents: [embed-protocol]
 sidebar:
   label: iOS
-  order: 2
 ---
 
 import { Code } from '@astrojs/starlight/components';
@@ -144,6 +143,30 @@ for a `duplicate_purchase` (then refund it). At every app start, walk `Transacti
 `purchase.result` while the page is open), and reopen `/embed/{partnerId}/job/{jobId}` for paid jobs you have not
 delivered.
 
+## Store the files
+
+On `job.completed`, download each `url` into your app's storage, then mark the job delivered. Do it again on the next
+start for a job whose files are not all stored yet.
+
+```swift
+// iOS
+func store(_ completion: JobCompleted) async throws {
+  let dir = URL.documentsDirectory.appending(path: "snap4id/\(completion.jobId)")
+  try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  for artifact in completion.artifacts {
+    let target = dir.appending(path: artifact.filename)
+    if FileManager.default.fileExists(atPath: target.path) { continue } // idempotent
+    let (temp, response) = try await URLSession.shared.download(from: URL(string: artifact.url)!)
+    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw DeliveryError.link }
+    try FileManager.default.moveItem(at: temp, to: target)
+  }
+  try markDelivered(completion.jobId)
+}
+```
+
+Save to the photo library with `PHPhotoLibrary`, share with `UIActivityViewController`. When the page sends
+`artifact.save` / `artifact.share`, do the same for that `code` ([done screen](/customize/done-screen/)).
+
 :::tip[Next step]
-[Set up payments](/set-up-payments/snap4id-checks/), then [test with StoreKit in Xcode](/test/app-store/).
+[Set up the purchase check](/set-up-payments/snap4id-checks/), then [test with StoreKit in Xcode](/test/app-store/).
 :::

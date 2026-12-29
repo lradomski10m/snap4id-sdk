@@ -23,13 +23,16 @@ export { JOB_PAID_EVENT_NAMESPACE, jobPaidEventId } from './event-id';
 export type {
   Environment,
   JobPaidEvent,
+  JobPaidPayment,
   Money,
   PartnerJob,
   PartnerJobArtifact,
   Platform,
   PriceSource,
+  StoreUnlockInput,
   UnlockInput,
   UnlockResponse,
+  WebUnlockInput,
   WebhookKeys,
   WebhookPublicKey,
 } from './types';

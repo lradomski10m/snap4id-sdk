@@ -2,10 +2,9 @@
 title: "Państwo sprawdzają: nasz serwer weryfikatora"
 description: Sprawdzanie zakupów przez wdrożenie naszego gotowego serwera weryfikatora - tylko konfiguracja, bez kodu; strona Snap4ID wysyła do niego potwierdzenia.
 documents: [purchase-verifier]
-sourceHash: 'a09296345445'
+sourceHash: 'b84a32926e8d'
 sidebar:
   label: "Państwo sprawdzają: nasz serwer weryfikatora"
-  order: 2
 ---
 
 Zakupy sprawdzają Państwo we własnej infrastrukturze bez pisania kodu: wystarczy wdrożyć i skonfigurować nasz gotowy

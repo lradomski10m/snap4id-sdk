@@ -4,7 +4,6 @@ description: The client fields that matter, the origin policy, Android specifics
 documents: [app-embed]
 sidebar:
   label: Component details
-  order: 3
 ---
 
 ## The client
@@ -59,7 +58,7 @@ pre-production Snap4ID you were given). Development builds also allow `http://12
 `http://10.0.2.2:<port>` (Android emulator) and private LAN addresses, so a phone can reach your dev machine.
 A **test** release build (e.g. for StoreKit or Play testing against the [fake page](/test/fake-store/#the-fake-snap4id-page))
 can load `http://127.0.0.1:<port>` and `http://10.0.2.2:<port>` with `allowLocalOrigins: true`, never public `http` or
-LAN hosts; never set it in a build you ship. Anything else fails with `origin_rejected`. Messages and navigation are accepted from the allowed origin only. Do not
+LAN hosts; never set it in a build you ship. Anything else fails with `origin_rejected`. Messages and navigation are accepted from the allowed origin only. In a mobile app, do not
 wrap the page in iframes of your own: the origin check sees the main frame only.
 
 ## Android
@@ -71,11 +70,47 @@ camera capture, the Android file chooser and a lost WebView process (it reloads 
 
 ## Files
 
-`onCompleted` receives `{ jobId, orderCode, artifacts }`, each artifact `{ code, title, mimeType, filename, url,
-expiresAt }` (for example the main photo, a print sheet image and PDF, a transparent PNG: the list depends on the document). `client.downloadArtifacts(completion)`
-copies them into your app's storage and rejects until every file is stored, so the component calls `onCompleted`
-again. `client.files` saves or shares a stored file (else a temporary copy of the link); `client.downloads` lists
-the stored files. Details and examples: [receiving the files](/how-it-works/receiving-files/).
+`onCompleted` receives `{ jobId, orderCode, artifacts }` ([every field](/how-it-works/receiving-files/#what-your-code-gets)).
+The component never downloads by itself. Call its helper from `onCompleted`: it copies every file into
+`snap4id/<namespace>/jobs/<jobId>/` in the app's documents directory, records them, skips files already stored, and
+**rejects until every file is stored**, so the component calls `onCompleted` again (an expired link also makes it
+reopen the job for fresh data).
+
+```ts
+// src/snap4id.ts
+export const snap4id = createSnap4IdClient({
+  partnerId: 'your-partner-id',
+  purchases: 'built-in',
+  onCompleted: (completion) => snap4id.downloadArtifacts(completion), // idempotent by jobId
+});
+```
+
+The stored files are in `client.downloads`: `list()` and `forJob(jobId)` return a promise of the stored files;
+`subscribe(listener)` calls `listener(files)` with the full, updated list after every change and returns an
+unsubscribe function. Each file is `{ jobId, code, title, mimeType, filename, localUri, bytes }`.
+
+```tsx
+// A list that follows new deliveries.
+const [files, setFiles] = useState<DownloadedFile[]>([]);
+useEffect(() => {
+  void snap4id.downloads.list().then(setFiles);
+  return snap4id.downloads.subscribe(setFiles);
+}, []);
+```
+
+```tsx
+// Show a job's main photo, and save or share any file.
+const files = await snap4id.downloads.forJob(jobId);
+const photo = files.find((f) => f.mimeType === 'image/jpeg');
+
+<Image source={{ uri: photo.localUri }} style={{ width: 120, height: 150 }} />;
+await snap4id.files.save(jobId, photo.code);  // to the photo library
+await snap4id.files.share(jobId, photo.code); // the system share sheet
+```
+
+`client.files` uses the stored copy, or a temporary copy of the job's last link when none was stored. Failures
+throw; inside the flow the component reports them as `save_failed` / `share_failed`. A complete "My photos" screen
+is in the SDK repository: [`examples/partner-app/src/photos.ts`](https://github.com/lradomski10m/snap4id-sdk/blob/main/examples/partner-app/src/photos.ts).
 
 ## Logs
 
@@ -83,6 +118,6 @@ the stored files. Details and examples: [receiving the files](/how-it-works/rece
 component writes no bridge traffic to storage; keep `persistBridgeLog` for development.
 
 :::tip[Next step]
-Set up payments: [Snap4ID checks purchases](/set-up-payments/snap4id-checks/), [our verifier server](/set-up-payments/our-verifier-server/)
+Set up the purchase check: [Snap4ID checks purchases](/set-up-payments/snap4id-checks/), [our verifier server](/set-up-payments/our-verifier-server/)
 or [your own backend](/set-up-payments/your-backend/).
 :::

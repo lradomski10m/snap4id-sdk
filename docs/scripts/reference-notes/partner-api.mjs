@@ -5,7 +5,8 @@
 export const TAGS = [
   {
     name: 'Jobs',
-    description: 'Unlock a job after your backend verified the store purchase, and read a job and its files.',
+    description:
+      'Unlock a job after your backend verified the store purchase or, on your website, gave a grant; read a job and its files.',
     operations: ['unlockJob', 'getJob'],
   },
   {

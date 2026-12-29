@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Money, Platform } from '@snap4id-sdk/embed-protocol';
+import { Platform, Surface, type Money, type AppPlatform, type WebPayment } from '@snap4id-sdk/embed-protocol';
 
 /** Job states of the fake: `created → processed → payment → paid` (`payment` is entered by payment-start). */
 export const JobStatus = {
@@ -24,7 +24,7 @@ const ORDER_CODE_LENGTH = 6;
 const JOBS_FILE = 'jobs.json';
 const STATE_DIR = 'fake-snap4id';
 /** Snapshot format; a file of another version (an older fake) is ignored rather than misread. */
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 
 /** What is stored per artifact; the URL is made at read time from the job's expiry. */
 export interface ArtifactDef {
@@ -34,21 +34,9 @@ export interface ArtifactDef {
   filename: string;
 }
 
-/**
- * The `host` payment as the product stores it in `payment.data` (services `HostPaymentDataSchema`): the
- * start part written by payment-start, the unlock part by the signed unlock.
- */
-export interface HostPaymentData {
-  product_id: string;
-  payment_ref: string;
-  store_binding: { app_account_token: string; obfuscated_profile_id: string };
-  platform: Platform;
-  ref_count: number;
-  last_client_event?: ClientEvent;
-  unlock_platform?: Platform;
-  unlock_product_id?: string;
+/** What the signed unlock adds to `payment.data`, on every surface. */
+interface UnlockRecord {
   transaction_id?: string;
-  original_transaction_id?: string;
   environment?: string;
   store_price?: Money;
   price_source?: PriceSource;
@@ -57,11 +45,51 @@ export interface HostPaymentData {
   unlocked_at?: string;
 }
 
+interface StartData {
+  payment_ref: string;
+  ref_count: number;
+  last_client_event?: ClientEvent;
+}
+
+/** A job of a host app: a store purchase, so it has a product and a store binding. */
+export interface StorePaymentData extends StartData, UnlockRecord {
+  platform: AppPlatform;
+  product_id: string;
+  store_binding: { app_account_token: string; obfuscated_profile_id: string };
+  unlock_platform?: AppPlatform;
+  unlock_product_id?: string;
+  original_transaction_id?: string;
+}
+
+/** A job of a website in `partner` mode: the partner's grant unlocks it, so there is no product. */
+export interface WebPaymentData extends StartData, UnlockRecord {
+  platform: typeof Platform.web;
+  unlock_platform?: typeof Platform.web;
+}
+
+/**
+ * The `host` payment as the product stores it in `payment.data` (services `HostPaymentDataSchema`): the
+ * start part written by payment-start, the unlock part by the signed unlock.
+ */
+export type HostPaymentData = StorePaymentData | WebPaymentData;
+
 export interface HostPayment {
   provider: 'host';
   status: 'started';
   data: HostPaymentData;
 }
+
+/** A website in `snap4id` mode: the user pays in the page. The fake takes no payment (`fake-pay` stands in). */
+export interface StripePayment {
+  provider: 'stripe';
+  status: 'started' | 'failed' | 'succeeded';
+  data: { last_client_event?: ClientEvent; verified_at?: string };
+}
+
+export type Payment = HostPayment | StripePayment;
+
+/** Where a job was made. A website job keeps the payment mode it was created with. */
+export type JobOrigin = { surface: typeof Surface.app } | { surface: typeof Surface.web; webPayment: WebPayment };
 
 /** Delivery state of a job's `job.paid` webhook (delivered, dropped and exhausted are never resent). */
 export interface WebhookDeliveryState {
@@ -78,7 +106,9 @@ export interface StoredJob {
   expiresAt: string;
   /** Every payment ref issued for the job, oldest first; all stay valid for unlock. */
   paymentRefs: string[];
-  payment?: HostPayment;
+  surface: Surface;
+  webPayment?: WebPayment;
+  payment?: Payment;
   artifacts: ArtifactDef[];
   webhook?: WebhookDeliveryState;
 }
@@ -86,7 +116,7 @@ export interface StoredJob {
 export const LedgerOutcome = { unlocked: 'unlocked', alreadyPaid: 'already_paid' } as const;
 export type LedgerOutcome = (typeof LedgerOutcome)[keyof typeof LedgerOutcome];
 
-/** One store transaction, single use across jobs. Keyed by `platform:transactionId`. */
+/** One store transaction or website grant, single use across jobs. Keyed by `ledgerKey`. */
 export interface LedgerEntry {
   jobId: string;
   outcome: LedgerOutcome;
@@ -106,7 +136,11 @@ export function orderCodeFor(jobId: string): string {
   return code;
 }
 
-export const ledgerKey = (platform: string, transactionId: string): string => `${platform}:${transactionId}`;
+/** Store ids are unique everywhere; a website's grant ids only per partner, so their key carries the partner. */
+export const ledgerKey = (platform: string, transactionId: string, partnerId: string): string =>
+  platform === Platform.web
+    ? `${platform}:${partnerId}:${transactionId.replaceAll(':', '%3A')}`
+    : `${platform}:${transactionId}`;
 
 interface Snapshot {
   version: number;
@@ -129,11 +163,12 @@ export class JobStore {
     for (const [key, entry] of data.ledger ?? []) this.ledger.set(key, entry);
   }
 
-  create(partnerId: string, now: number, ttlMs: number): StoredJob {
+  create(partnerId: string, now: number, ttlMs: number, origin: JobOrigin = { surface: Surface.app }): StoredJob {
     const jobId = `${ZONE}-${randomUUID()}`;
     const job: StoredJob = {
       jobId,
       partnerId,
+      ...origin,
       status: JobStatus.created,
       orderCode: orderCodeFor(jobId),
       expiresAt: new Date(now + ttlMs).toISOString(),

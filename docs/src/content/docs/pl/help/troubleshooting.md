@@ -1,16 +1,16 @@
 ---
 title: Rozwiązywanie problemów
-description: Typowe przyczyny zawieszonego procesu, zakupu, który się nie odblokowuje, i brakujących plików, oraz co wysłać wsparciu.
-documents: [app-embed, embed-protocol]
-sourceHash: 'ced1064b2e77'
-sidebar:
-  order: 1
+description: Typowe przyczyny, gdy coś nie działa w aplikacji mobilnej lub serwisie internetowym, oraz co wysłać wsparciu.
+documents: [app-embed, embed-protocol, web-embed]
+sourceHash: '50f772db6b43'
 ---
 
 Każdy kod wraz ze znaczeniem i rozwiązaniem opisano w [kodach błędów](/pl/reference/errors/). Ta strona jest
 uporządkowana według objawów.
 
-## Proces stoi na wskaźniku ładowania
+## W aplikacji
+
+### Strona stoi na wskaźniku ładowania
 
 - **„Otwórz w aplikacji” / brak mostka**: strona nie znalazła mostka hosta. Otwarto ją poza hostem, shim nie został
   wstrzyknięty (React Native: przebudować po instalacji pakietu; Expo Go nie jest obsługiwane) albo host natywny
@@ -20,7 +20,7 @@ uporządkowana według objawów.
 - **`embed_unavailable`**: zły identyfikator partnera albo osadzanie nie jest jeszcze dla niego włączone.
 - **`origin_rejected`** (komponent): adres spoza polityki originów; w buildach produkcyjnych nie ustawiać `origin`.
 
-## Zakup się nie odblokowuje
+### Zakup się nie odblokowuje
 
 | Objaw | Prawdopodobna przyczyna |
 | --- | --- |
@@ -32,7 +32,7 @@ uporządkowana według objawów.
 | backend: nic się nie dzieje | `onVerifyPurchase` nigdy się nie kończy (limit 15 s ⇒ `backend: timeout`) albo backend dostaje `401 unauthorized` (identyfikator klucza, klucz, zegar) |
 | zakup skonsumowany, a zlecenie nieopłacone | coś zakończyło zakup przed odblokowaniem (automatyczne kończenie w RevenueCat); użyć trybu obserwatora |
 
-## Brakujące pliki
+### Brakujące pliki
 
 - `artifacts_unavailable`: pliki nie były gotowe 30 s po płatności; strona czeka dalej.
 - Opłacone, ale nic nie dotarło: odzyskiwanie musi działać przy każdym uruchomieniu (komponent: `client.start()` i
@@ -40,10 +40,23 @@ uporządkowana według objawów.
   uda).
 - Linki przestają działać po 30 dniach: pliki należy kopiować od razu po dostarczeniu.
 
+## W serwisie internetowym
+
+| Objaw | Prawdopodobna przyczyna |
+| --- | --- |
+| nie pojawia się przycisk | skrypt się nie załadował (sprawdzić `Content-Security-Policy`), element jest w shadow root albo atrybut jest błędny (zob. konsolę przeglądarki) |
+| puste okno, potem `load_timeout` lub `origin_not_allowed` | tego dokładnego adresu nie ma na [liście dozwolonych](/pl/integrate/web/security/#dozwolone-adresy) |
+| brak aparatu | `Permissions-Policy` nie zezwala na Snap4ID albo użytkownik zablokował aparat |
+| „spróbuj ponownie” po zamówieniu | endpoint odblokowujący zawiódł albo odpowiedział inaczej, niż [oczekiwano](/pl/integrate/web/your-backend/#odpowiedzi) |
+| rozmiar w trybie inline jest ignorowany | reguła jest wewnątrz `@layer` ([rozmiar](/pl/integrate/web/ways-to-show/#rozmiar)) |
+| własne okno jest zamknięte, a aparat nadal włączony | przy zamykaniu należy wywołać [`destroy()`](/pl/integrate/web/ways-to-show/#własne-okno) |
+| użytkownik płaci, ale nie ma Apple Pay ani Google Pay | w `Permissions-Policy` brakuje [wpisu `payment`](/pl/integrate/web/security/#nagłówki-bezpieczeństwa) |
+
+Wszystkie kody: [błędy w serwisie](/pl/integrate/web/reference/#błędy).
+
 ## Kontakt ze wsparciem
 
-Należy podać **kod zamówienia**, identyfikator zlecenia, `paymentRef`, a przy wywołaniach Partner API `requestId`
-błędu. Nigdy nie należy wysyłać potwierdzeń zakupu, kluczy ani pełnych podpisanych linków.
+Zob. [co podać](/pl/go-live/responsibilities/#kontakt-ze-wsparciem).
 
 :::tip[Następny krok]
 [FAQ](/pl/help/faq/).

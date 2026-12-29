@@ -131,7 +131,7 @@ interface WebhookVectors {
   keys: WebhookKey[];
   rfc8032_check: { key_id: string; message_hex: string; signature_hex: string };
   webhook_keys_response: { keys: { key_id: string; alg: string; public_key_pem: string }[] };
-  bodies: { name: string; input: Record<string, string>; body: string; body_sha256: string }[];
+  bodies: { name: string; input: Record<string, string | null>; body: string; body_sha256: string }[];
   signatures: WebhookSignatureVector[];
   verify: {
     now_ms: number;
@@ -177,7 +177,7 @@ describe('Partner API signing vectors', () => {
     });
 
   it('has the sections and headers this replay knows', () => {
-    expect(vectors.version).toBe(1);
+    expect(vectors.version).toBe(2);
     expect(Object.keys(vectors).sort()).toEqual(
       ['algorithm', 'description', 'keys', 'negative', 'positive', 'replay', 'version'].sort(),
     );
@@ -327,7 +327,7 @@ describe('job.paid webhook vectors', () => {
   };
 
   it('has the sections, headers, window and check order this package implements', () => {
-    expect(vectors.version).toBe(1);
+    expect(vectors.version).toBe(2);
     expect(Object.keys(vectors).sort()).toEqual(
       [
         'bodies',
@@ -370,7 +370,7 @@ describe('job.paid webhook vectors', () => {
 
   it.each(vectors.bodies.map((body) => [body.name, body] as const))('body %s: hash and event type', (_n, body) => {
     expect(sha256Hex(body.body)).toBe(body.body_sha256);
-    const parsed = JSON.parse(body.body) as Record<string, string>;
+    const parsed = JSON.parse(body.body) as Record<string, string | null>;
     expect(Object.keys(parsed)).toEqual(vectors.scheme.body_keys);
     expect(parsed['type']).toBe(JOB_PAID_EVENT);
   });

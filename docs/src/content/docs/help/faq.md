@@ -1,59 +1,80 @@
 ---
 title: FAQ
-description: Short answers to the questions partners ask most.
-documents: [app-embed, embed-protocol, purchase-verifier, partner-api]
-sidebar:
-  order: 2
+description: Short answers to the questions partners ask most - for everyone, for mobile apps and for websites.
+documents: [app-embed, embed-protocol, purchase-verifier, partner-api, web-embed]
 ---
 
-## Do I need React Native?
+## For everyone
 
-No. The React Native component is one way to host the page; any native app (iOS, Android, Flutter) can implement the
-[bridge protocol](/reference/bridge-protocol/) directly: see [any native app](/integrate/native-app/).
+### Mobile app or website?
 
-## Do I need a backend?
+Both work, also with one partner id: [what differs](/overview/app-or-website/).
 
-No. When [Snap4ID checks purchases](/set-up-payments/snap4id-checks/) you send Snap4ID your store details once
-and run no server. A backend is needed only if you choose to check receipts yourself.
+### How do I test without paying?
 
-## Can my app verify the receipt itself?
+With the fake Snap4ID page on your computer: [try it now](/try-it/). For your own app: the
+[fake store](/test/fake-store/), then [Xcode](/test/app-store/) and [Play license testers](/test/google-play/). For your
+own website: [test and launch](/integrate/web/launch/).
 
-No. Receipts are checked on a server (Snap4ID's or yours), never in the app: an app can be modified, so a check
-there would prove nothing.
+### How long are the files available?
 
-## Who is the seller?
+30 days. [Copy them](/backend/#copy-the-files); the links stop working with the job.
 
-You are the merchant of record: the user buys in your app, the store pays you, and refunds are yours.
+### Can I change the look and the wording?
 
-## Why must the purchase stay unfinished until the unlock?
+Yes, within limits: [colours and font](/customize/theme/), and a short list of [texts](/customize/texts/).
 
-If the app is killed between finishing the purchase and the unlock, the store no longer returns the purchase and the
-payment can't be proven. Unfinished, it is found again on the next start and unlocked.
+### What does the user see at the end?
 
-## Can I use RevenueCat?
+Your choice of [done screen](/customize/done-screen/): all files, the photo only, or nothing.
+
+### Does the page show a cookie banner?
+
+No. Analytics follow the consent you pass: [privacy and consent](/how-it-works/privacy-and-consent/).
+
+## Mobile apps
+
+### Do I need React Native?
+
+No. Any native app (iOS, Android, Flutter) can show the page through the
+[bridge protocol](/reference/bridge-protocol/): see [any native app](/integrate/native-app/).
+
+### Do I need a server?
+
+No. When [Snap4ID checks purchases](/set-up-payments/snap4id-checks/), you send Snap4ID your store details once and run
+no server. You need one only if you choose to check receipts yourself.
+
+### Can my app verify the receipt itself?
+
+No. An app can be modified, so [a server always decides](/how-it-works/payments-and-trust/).
+
+### Who is the seller?
+
+You (merchant of record): the user buys in your app and accepts your terms, the store pays you, and refunds are yours.
+
+### Why must the purchase stay unfinished until the unlock?
+
+So that a killed app can't lose it: [finish after the unlock](/set-up-payments/store-purchases/#finish-after-the-unlock).
+
+### Can I use RevenueCat?
 
 Yes, in **observer mode** (it must not finish transactions on its own), with
 [your own store code](/integrate/react-native/own-store/).
 
-## What does the user see after paying?
+## Websites
 
-Your choice of [done screen](/customize/done-screen/): all files, the photo only, or nothing (your own UI shows the
-files). Your app always receives every file.
+### Do I need a server?
 
-## How long are the files available?
+Only if [you unlock](/integrate/web/payments/#you-unlock) the photos, or want the files yourself.
 
-30 days. Copy them; the links expire with the job.
+### Who sells the photo, and who sends the email?
 
-## Can I change the look and wording?
+Snap4ID, when the user pays Snap4ID: it also shows its own terms. You, when you unlock the photo.
 
-Yes, within limits: [theme tokens](/customize/theme/) and a short list of [texts](/customize/texts/).
+### Can someone else use my partner id on their site?
 
-## Does the page show cookie banners or its own terms?
+No. Only the sites on your [list](/integrate/web/security/#allowed-sites) can show the page. Snap4ID adds sites.
 
-No. Analytics follow the consent your app passes; your terms cover Snap4ID. See
-[privacy and consent](/how-it-works/privacy-and-consent/).
+### Can I show it in my own popup?
 
-## How do I test without paying?
-
-The [fake store](/test/fake-store/) with the SDK's [fake Snap4ID page](/test/fake-store/#the-fake-snap4id-page), StoreKit configuration files in
-[Xcode](/test/app-store/), and [Play license testers](/test/google-play/).
+Yes: [your own window](/integrate/web/ways-to-show/#your-own-window).
